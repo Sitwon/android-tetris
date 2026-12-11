@@ -32,7 +32,7 @@ unless the user says otherwise. An item is done only when its tests pass and
        semantic tests for HUD values.
 - [x] 13. Controls: button row (R9) → gestures on board area only (R10).
        Semantic tests for taps.
-- [ ] 14. Pause/resume stops tick and music, restores exact state (R11);
+- [x] 14. Pause/resume stops tick and music, restores exact state (R11);
        lifecycle auto-pause on `ON_STOP` (R19).
 - [ ] 15. SFX wrapper + toggles, haptics on lock/clear (R12, R14). Wrapper
        thin; routing asserted via fakes.

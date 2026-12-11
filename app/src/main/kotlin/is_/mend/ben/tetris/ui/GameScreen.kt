@@ -7,14 +7,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.composed
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +32,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.gestures.detectDragGestures
+import is_.mend.ben.tetris.GameState
 import is_.mend.ben.tetris.GameViewModel
 import is_.mend.ben.tetris.PieceType
 
@@ -44,14 +49,15 @@ private val CELL_COLORS =
     Color(0xFFEE9922), // L — orange
   )
 
-// R17: HUD with score / level / lines. Reads `version` so it recomposes with the game.
+// R17: HUD with score / level / lines, plus the pause button. Reads `version` so it recomposes with the game.
 @Composable
 fun Hud(viewModel: GameViewModel, modifier: Modifier = Modifier) {
   viewModel.version
-  Row(modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly) {
+  Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
     Text(text = "Score ${viewModel.game.score}", style = MaterialTheme.typography.titleMedium)
     Text(text = "Level ${viewModel.game.level}", style = MaterialTheme.typography.titleMedium)
     Text(text = "Lines ${viewModel.game.lines}", style = MaterialTheme.typography.titleMedium)
+    ControlButton("⏸", "Pause") { viewModel.pause() }
   }
 }
 
@@ -116,18 +122,40 @@ fun BoardCanvas(viewModel: GameViewModel, modifier: Modifier = Modifier) {
 
 @Composable
 fun GameScreen(viewModel: GameViewModel, modifier: Modifier = Modifier) {
+  val state by viewModel.state.collectAsState()
   Column(modifier.fillMaxSize().padding(8.dp)) {
     Hud(viewModel, Modifier.fillMaxWidth().padding(vertical = 8.dp))
-    BoardCanvas(
-      viewModel,
+    Box(
       Modifier
         .fillMaxWidth()
         .weight(1f)
-        .aspectRatio(1f / 2f)
-        .testTag("board")
-        .gestures(viewModel),
-    )
+        .aspectRatio(1f / 2f),
+    ) {
+      BoardCanvas(
+        viewModel,
+        Modifier
+          .fillMaxSize()
+          .testTag("board")
+          .gestures(viewModel),
+      )
+      if (state == GameState.Paused) PausedOverlay(viewModel)
+    }
     Controls(viewModel, Modifier.fillMaxWidth())
+  }
+}
+
+// R11: paused board shows an overlay; resume is explicit.
+@Composable
+private fun PausedOverlay(viewModel: GameViewModel) {
+  Box(
+    Modifier.fillMaxSize().background(Color(0x99000000)),
+    contentAlignment = Alignment.Center,
+  ) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+      Text(text = "Paused", color = Color.White, style = MaterialTheme.typography.headlineMedium)
+      Spacer(Modifier.height(16.dp))
+      ControlButton("▶", "Resume") { viewModel.resume() }
+    }
   }
 }
 
