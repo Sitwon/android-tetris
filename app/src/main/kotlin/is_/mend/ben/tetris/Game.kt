@@ -49,9 +49,11 @@ class Game(private val random: Random = Random.Default, useBag: Boolean = false)
   }
 }
 
-// A piece fits when all of its cells are inside the board.
+// A piece fits when all of its cells are inside the board and on empty cells.
 private fun Piece.fits(board: Board): Boolean =
-  cells.all { (cx, cy) -> cx >= 0 && cx < board.width && cy in 0 until board.height }
+  cells.all { (cx, cy) ->
+    cx in 0 until board.width && cy in 0 until board.height && board.cells[cy * board.width + cx] == 0
+  }
 
 class Board(val width: Int, val height: Int) {
   // 0 = empty, otherwise piece type ordinal + 1.
