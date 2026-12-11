@@ -217,6 +217,19 @@ class GameViewModelTest {
     assertEquals(2, music.calls.count { it == "start" })
   }
 
+  // R20: the app launches into the paused state; settings come before play.
+  @Test
+  fun launchesIntoPausedState() = runTest {
+    val music = FakeMusicSink()
+    val viewModel = GameViewModel(scope = backgroundScope, music = music)
+    assertEquals(GameState.Paused, viewModel.state.value)
+    assertEquals(false, viewModel.game.piece == null) // board visible behind the overlay
+    assertEquals(emptyList<String>(), music.calls) // no music until an explicit resume
+    viewModel.resume()
+    assertEquals(GameState.Playing, viewModel.state.value)
+    assertTrue("start" in music.calls)
+  }
+
   private class FakePrefsStore(var state: PrefsState = PrefsState()) : PrefsStore {
     override fun load() = state
     override fun save(state: PrefsState) { this.state = state }
