@@ -144,6 +144,19 @@ class GameTest {
     assertEquals(setOf(6 to 16, 6 to 17, 6 to 18, 5 to 17), piece.cells.toSet())
   }
 
+  // R4: completing a row clears it; rows above shift down.
+  @Test
+  fun completingRowClearsIt() {
+    val game = seededGameWith(PieceType.I)
+    // fill row 19 except column 9
+    for (col in 0 until 9) game.board.cells[19 * 10 + col] = 1
+    game.rotate() // I becomes vertical (col 6 relative to x=3)
+    repeat(3) { game.move(1) } // move to col 9
+    repeat(50) { game.tick() } // falls, fills (9,19), row 19 completes and clears
+    val filled = game.board.cells.withIndex().filter { it.value != 0 }.map { it.index }
+    assertEquals(listOf(17 * 10 + 9, 18 * 10 + 9, 19 * 10 + 9), filled) // I cells shifted down 1
+  }
+
   // R3: rotation support — find a seed whose spawn sequence starts with the given types.
   private fun seedFor(vararg types: PieceType): Int {
     for (seed in 0 until 1000) {
