@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package mend.ben.tetris.ui.theme
+package is_.mend.ben.tetris.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme

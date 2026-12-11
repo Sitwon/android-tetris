@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-  namespace = "mend.ben.tetris"
+  namespace = "is_.mend.ben.tetris"
   compileSdk = 37
   defaultConfig {
     applicationId = "is.mend.ben.tetris"

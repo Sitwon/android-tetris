@@ -1,4 +1,4 @@
-package mend.ben.tetris
+package is_.mend.ben.tetris
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -11,7 +11,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import mend.ben.tetris.ui.theme.TetrisTheme
+import is_.mend.ben.tetris.ui.theme.TetrisTheme
 
 class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
