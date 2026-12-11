@@ -134,13 +134,14 @@ class GameTest {
   @Test
   fun rotationNudgesAroundLockedCells() {
     val game = Game(Random(seedFor(PieceType.O, PieceType.T)))
+    game.spawn() // O
     repeat(50) { game.tick() } // O locks at the floor
     game.spawn() // T
     repeat(16) { game.tick() } // T rests at y=16, bottom row just above the stack
     game.rotate() // direct rotation hits the O at (5,18); nudged one cell right
     val piece = game.piece!!
     assertEquals(4, piece.x)
-    assertEquals(setOf(5 to 16, 6 to 16, 6 to 17, 6 to 18), piece.cells.toSet())
+    assertEquals(setOf(6 to 16, 6 to 17, 6 to 18, 5 to 17), piece.cells.toSet())
   }
 
   // R3: rotation support — find a seed whose spawn sequence starts with the given types.

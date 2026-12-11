@@ -39,13 +39,17 @@ class Game(private val random: Random = Random.Default, useBag: Boolean = false)
     piece = null
   }
 
-  // R3: rotate CW; a blocked rotation leaves the piece unchanged.
-  // Nudge (±1 cell) is added with locked stacks (item 6) — on an empty board it can never help.
+  // R3: rotate CW; try the rotated piece, then nudged ±1 cell, else keep the current piece.
   fun rotate() {
     val current = piece ?: return
     if (current.type == PieceType.O) return
-    val next = current.copy(rotation = (current.rotation + 1) % current.type.rotations.size)
-    if (next.fits(board)) piece = next
+    val rotated = current.copy(rotation = (current.rotation + 1) % current.type.rotations.size)
+    piece = when {
+      rotated.fits(board) -> rotated
+      rotated.copy(x = rotated.x + 1).fits(board) -> rotated.copy(x = rotated.x + 1)
+      rotated.copy(x = rotated.x - 1).fits(board) -> rotated.copy(x = rotated.x - 1)
+      else -> current
+    }
   }
 }
 
