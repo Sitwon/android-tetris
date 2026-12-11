@@ -144,7 +144,7 @@ class GameTest {
   @Test
   fun blockedRotationLeavesPieceUnchanged() {
     val game = seededGameWith(PieceType.T)
-    repeat(50) { game.tick() } // piece rests on the floor
+    repeat(18) { game.tick() } // piece rests on the floor (y=18), not yet locked
     val before = game.piece!!.cells
     game.rotate()
     assertEquals(before.toSet(), game.piece!!.cells.toSet())

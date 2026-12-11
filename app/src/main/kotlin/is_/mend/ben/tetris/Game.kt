@@ -23,11 +23,20 @@ class Game(private val random: Random = Random.Default, useBag: Boolean = false)
     piece = Piece(type, x = (board.width - width) / 2, y = 0)
   }
 
-  // R2: gravity — one row per tick, stopped by collision.
+  // R2: gravity — one row per tick, stopped by collision. R4: blocked piece locks into the grid.
   fun tick() {
     val current = piece ?: return
     val candidate = current.copy(y = current.y + 1)
-    if (candidate.fits(board)) piece = candidate
+    if (candidate.fits(board)) {
+      piece = candidate
+      return
+    }
+    lock(current)
+  }
+
+  private fun lock(p: Piece) {
+    for ((cx, cy) in p.cells) board.cells[cy * board.width + cx] = p.type.ordinal + 1
+    piece = null
   }
 
   // R3: rotate CW; a blocked rotation leaves the piece unchanged.
@@ -44,7 +53,10 @@ class Game(private val random: Random = Random.Default, useBag: Boolean = false)
 private fun Piece.fits(board: Board): Boolean =
   cells.all { (cx, cy) -> cx >= 0 && cx < board.width && cy in 0 until board.height }
 
-class Board(val width: Int, val height: Int)
+class Board(val width: Int, val height: Int) {
+  // 0 = empty, otherwise piece type ordinal + 1.
+  val cells = IntArray(width * height)
+}
 
 enum class PieceType {
   I, O, T, S, Z, J, L;
