@@ -233,6 +233,13 @@ class GameViewModelTest {
   // Most tests start play immediately; the app itself launches paused (R20).
   private fun GameViewModel.play(): GameViewModel = apply { resume() }
 
+  // R18 + R16: 7-bag is the default on a fresh install.
+  @Test
+  fun defaultPrefsEnableSevenBag() = runTest {
+    val viewModel = GameViewModel(scope = backgroundScope)
+    assertTrue(viewModel.bagEnabled)
+  }
+
   private class FakePrefsStore(var state: PrefsState = PrefsState()) : PrefsStore {
     override fun load() = state
     override fun save(state: PrefsState) { this.state = state }

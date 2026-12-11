@@ -8,7 +8,7 @@ data class PrefsState(
   val ghost: Boolean = true,
   val sfx: Boolean = true,
   val music: Boolean = true,
-  val bag: Boolean = false,
+  val bag: Boolean = true,
 )
 
 interface PrefsStore {
@@ -30,7 +30,7 @@ class SharedPrefsStore(context: Context) : PrefsStore {
     ghost = prefs.getBoolean("ghost", true),
     sfx = prefs.getBoolean("sfx", true),
     music = prefs.getBoolean("music", true),
-    bag = prefs.getBoolean("bag", false),
+    bag = prefs.getBoolean("bag", true),
   )
 
   override fun save(state: PrefsState) {
