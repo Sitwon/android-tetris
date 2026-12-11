@@ -130,15 +130,37 @@ class GameTest {
     assertEquals(4, filled.count { it.index / 10 < 18 }) // piece rests entirely above row 18
   }
 
-  // R3: rotation support — find a seeded game whose first spawn is the given type.
-  private fun seededGameWith(type: PieceType): Game {
+  // R3: rotation nudged ±1 cell around locked cells.
+  @Test
+  fun rotationNudgesAroundLockedCells() {
+    val game = Game(Random(seedFor(PieceType.O, PieceType.T)))
+    repeat(50) { game.tick() } // O locks at the floor
+    game.spawn() // T
+    repeat(16) { game.tick() } // T rests at y=16, bottom row just above the stack
+    game.rotate() // direct rotation hits the O at (5,18); nudged one cell right
+    val piece = game.piece!!
+    assertEquals(4, piece.x)
+    assertEquals(setOf(5 to 16, 6 to 16, 6 to 17, 6 to 18), piece.cells.toSet())
+  }
+
+  // R3: rotation support — find a seed whose spawn sequence starts with the given types.
+  private fun seedFor(vararg types: PieceType): Int {
     for (seed in 0 until 1000) {
       val game = Game(Random(seed))
-      game.spawn()
-      if (game.piece!!.type == type) return game
+      var ok = true
+      for (t in types) {
+        game.spawn()
+        if (game.piece!!.type != t) {
+          ok = false
+          break
+        }
+      }
+      if (ok) return seed
     }
-    error("no seed produced $type")
+    error("no seed produced $types")
   }
+
+  private fun seededGameWith(type: PieceType): Game = Game(Random(seedFor(type))).also { it.spawn() }
 
   @Test
   fun rotateTurnsPieceClockwise() {
