@@ -17,7 +17,7 @@ unless the user says otherwise. An item is done only when its tests pass and
 - [x] 5. Red: rotation test → Green: `rotate()` CW with bounds check (R3).
        (The ±1-cell nudge is only observable next to locked cells — its red
        test moves to item 6.)
-- [ ] 6. Red: line clear test → Green: full rows clear, rows above shift
+- [x] 6. Red: line clear test → Green: full rows clear, rows above shift
        down (R4). Includes lock-into-Board grid, collision vs locked cells,
        and the R3 ±1-cell rotation nudge test.
 - [ ] 7. Red: scoring test → Green: 100/300/500/800 × level, soft/hard drop

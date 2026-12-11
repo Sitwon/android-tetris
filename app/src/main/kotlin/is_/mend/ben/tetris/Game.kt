@@ -34,9 +34,31 @@ class Game(private val random: Random = Random.Default, useBag: Boolean = false)
     lock(current)
   }
 
+  // R9 (engine half): move horizontally when the destination fits.
+  fun move(dx: Int) {
+    val current = piece ?: return
+    val candidate = current.copy(x = current.x + dx)
+    if (candidate.fits(board)) piece = candidate
+  }
+
   private fun lock(p: Piece) {
     for ((cx, cy) in p.cells) board.cells[cy * board.width + cx] = p.type.ordinal + 1
     piece = null
+    clearLines()
+  }
+
+  // R4: full rows clear; rows above shift down.
+  private fun clearLines() {
+    val w = board.width
+    val h = board.height
+    var dst = h - 1
+    for (src in h - 1 downTo 0) {
+      val full = (0 until w).all { board.cells[src * w + it] != 0 }
+      if (full) continue
+      if (dst != src) System.arraycopy(board.cells, src * w, board.cells, dst * w, w)
+      dst--
+    }
+    for (i in 0 until (dst + 1) * w) board.cells[i] = 0
   }
 
   // R3: rotate CW; try the rotated piece, then nudged ±1 cell, else keep the current piece.
