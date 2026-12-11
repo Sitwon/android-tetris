@@ -20,7 +20,7 @@ unless the user says otherwise. An item is done only when its tests pass and
 - [x] 6. Red: line clear test → Green: full rows clear, rows above shift
        down (R4). Includes lock-into-Board grid, collision vs locked cells,
        and the R3 ±1-cell rotation nudge test.
-- [ ] 7. Red: scoring test → Green: 100/300/500/800 × level, soft/hard drop
+- [x] 7. Red: scoring test → Green: 100/300/500/800 × level, soft/hard drop
        points (R5).
 - [ ] 8. Red: level-up test → Green: level = 1 + lines÷10, tick interval
        shrinks (R2, R6).
