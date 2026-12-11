@@ -18,6 +18,18 @@ interface SoundSink {
 
 object NoSound : SoundSink
 
+// R13: music controls; default implementations are no-ops.
+interface MusicSink {
+  fun start() {}
+  fun pause() {}
+  fun setRate(rate: Float) {}
+}
+
+object NoMusic : MusicSink
+
+// R13: playback rate rises slightly with level (capped).
+internal fun musicRate(level: Int): Float = minOf(1.25f, 1f + (level - 1) * 0.03f)
+
 // Platform wrapper — one line per SDK call; routing is asserted by the SoundSink fakes.
 class AndroidSoundSink(context: Context) : SoundSink {
   private val tone = ToneGenerator(AudioManager.STREAM_MUSIC, 80)

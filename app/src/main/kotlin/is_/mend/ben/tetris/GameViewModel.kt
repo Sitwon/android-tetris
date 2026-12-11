@@ -20,7 +20,12 @@ sealed interface GameState {
 
 // R2, R11: owns the tick loop and pause/resume. R19: the lifecycle ON_STOP wiring calls pause();
 // resume stays explicit. Tests inject `scope`/`game` for deterministic dispatchers and pieces.
-class GameViewModel(scope: CoroutineScope? = null, val game: Game = Game(), private val sound: SoundSink = NoSound) : ViewModel() {
+class GameViewModel(
+  scope: CoroutineScope? = null,
+  val game: Game = Game(),
+  private val sound: SoundSink = NoSound,
+  private val music: MusicSink = NoMusic,
+) : ViewModel() {
   private val tickScope: CoroutineScope = scope ?: viewModelScope
   private val _state = MutableStateFlow<GameState>(GameState.Playing)
   val state: StateFlow<GameState> = _state
@@ -42,8 +47,18 @@ class GameViewModel(scope: CoroutineScope? = null, val game: Game = Game(), priv
     sfxEnabled = enabled
   }
 
+  // R13: music toggle.
+  var musicEnabled = true
+    private set
+
+  fun setMusicEnabled(enabled: Boolean) {
+    musicEnabled = enabled
+    if (!enabled) music.pause() else if (_state.value == GameState.Playing) music.start()
+  }
+
   init {
     game.spawn()
+    music.start()
     startTick()
   }
 
@@ -53,12 +68,14 @@ class GameViewModel(scope: CoroutineScope? = null, val game: Game = Game(), priv
         delay(game.tickIntervalMs.toLong())
         val pieceBefore = game.piece
         val linesBefore = game.lines
+        val levelBefore = game.level
         game.tick()
-        onPieceLocked(pieceBefore, linesBefore)
+        onPieceLocked(pieceBefore, linesBefore, levelBefore)
         bump()
         if (game.isOver) {
           _state.value = GameState.GameOver
           if (sfxEnabled) sound.gameOver()
+          music.pause()
         }
       }
     }
@@ -70,25 +87,29 @@ class GameViewModel(scope: CoroutineScope? = null, val game: Game = Game(), priv
   }
 
   // R12 + R14: a locked piece plays lock/clear sound and buzzes, then the next piece spawns.
-  private fun onPieceLocked(pieceBefore: Piece?, linesBefore: Int) {
+  // R13: a level raise nudges the music rate.
+  private fun onPieceLocked(pieceBefore: Piece?, linesBefore: Int, levelBefore: Int) {
     if (pieceBefore == null || game.piece != null) return
     if (sfxEnabled) {
       if (game.lines > linesBefore) sound.clear() else sound.lock()
       sound.buzz()
     }
+    if (game.level > levelBefore && musicEnabled) music.setRate(musicRate(game.level))
     spawnAfterLock()
   }
 
-  // R11 + R19: pausing stops the loop; only an explicit resume() restarts it.
+  // R11 + R19: pausing stops the loop and the music; only an explicit resume() restarts them.
   fun pause() {
     if (_state.value != GameState.Playing) return
     _state.value = GameState.Paused
     tickJob?.cancel()
+    music.pause()
   }
 
   fun resume() {
     if (_state.value != GameState.Paused) return
     _state.value = GameState.Playing
+    if (musicEnabled) music.start()
     startTick()
   }
 
@@ -118,8 +139,9 @@ class GameViewModel(scope: CoroutineScope? = null, val game: Game = Game(), priv
     if (_state.value == GameState.Playing) {
       val pieceBefore = game.piece
       val linesBefore = game.lines
+      val levelBefore = game.level
       game.hardDrop()
-      onPieceLocked(pieceBefore, linesBefore) // spawns the next piece
+      onPieceLocked(pieceBefore, linesBefore, levelBefore) // spawns the next piece
     }
     bump()
   }

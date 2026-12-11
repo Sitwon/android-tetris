@@ -36,7 +36,7 @@ unless the user says otherwise. An item is done only when its tests pass and
        lifecycle auto-pause on `ON_STOP` (R19).
 - [x] 15. SFX wrapper + toggles, haptics on lock/clear (R12, R14). Wrapper
        thin; routing asserted via fakes.
-- [ ] 16. `Music.kt`: synthesized Korobeiniki loop, own toggle, playback rate
+- [x] 16. `Music.kt`: synthesized Korobeiniki loop, own toggle, playback rate
        rises with level (R13).
 - [ ] 17. SharedPreferences: best score (R15) + persisted toggles: ghost,
        SFX, music, 7-bag (R16).

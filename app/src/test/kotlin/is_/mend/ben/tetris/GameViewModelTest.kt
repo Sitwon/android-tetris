@@ -195,8 +195,7 @@ class GameViewModelTest {
     val music = FakeMusicSink()
     val game = Game(Random(seedFor(PieceType.I, PieceType.I, PieceType.O)))
     val viewModel = GameViewModel(scope = backgroundScope, game = game, music = music)
-    viewModel.game.spawn() // I
-    clearFourLinesWithI(game)
+    clearFourLinesWithI(game) // the init-spawned I
     viewModel.game.spawn() // I
     clearFourLinesWithI(game)
     viewModel.game.spawn() // O falls through the 4/5 gap, clears rows 18–19
