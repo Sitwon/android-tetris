@@ -1,0 +1,41 @@
+# Roadmap
+
+Work strictly top-down. Complete exactly **one** unchecked item per session
+unless the user says otherwise. An item is done only when its tests pass and
+`./gradlew testDebugUnitTest` is green. Requirement IDs refer to
+`requirements.md`.
+
+- [x] 1. Gradle scaffold: `:app` module, Compose template, minSdk 26 (N1),
+       empty MainActivity. No game code — nothing to test yet.
+- [ ] 2. Red: initial test harness runs (`GameTest` exists and fails) → Green:
+       empty `Game.kt` with board dimensions (R1, N3).
+- [ ] 3. Red: piece spawn test → Green: spawn of the 7 tetrominoes, centered
+       at top; pure-random next piece (R1, R18).
+- [ ] 3b. Red: 7-bag test → Green: 7-bag mode when enabled (R18).
+- [ ] 4. Red: gravity/collision test → Green: `tick()` drops piece one row,
+       blocked cells stop it (R2).
+- [ ] 5. Red: rotation + nudge test → Green: `rotate()` with ±1-cell nudge
+       (R3).
+- [ ] 6. Red: line clear test → Green: full rows clear, rows above shift
+       down (R4).
+- [ ] 7. Red: scoring test → Green: 100/300/500/800 × level, soft/hard drop
+       points (R5).
+- [ ] 8. Red: level-up test → Green: level = 1 + lines÷10, tick interval
+       shrinks (R2, R6).
+- [ ] 9. Red: game-over test → Green: spawn overlap ends game (R7).
+- [ ] 10. Red: ghost test → Green: ghost Y = lowest valid position (R8).
+- [ ] 11. ViewModel: tick loop with test dispatcher, state machine
+       (Playing/Paused/GameOver), input routing (R2, R11).
+- [ ] 12. Compose UI: board Canvas + HUD (R17). Visual check on emulator;
+       semantic tests for HUD values.
+- [ ] 13. Controls: button row (R9) → gestures on board area only (R10).
+       Semantic tests for taps.
+- [ ] 14. Pause/resume stops tick and music, restores exact state (R11);
+       lifecycle auto-pause on `ON_STOP` (R19).
+- [ ] 15. SFX wrapper + toggles, haptics on lock/clear (R12, R14). Wrapper
+       thin; routing asserted via fakes.
+- [ ] 16. `Music.kt`: synthesized Korobeiniki loop, own toggle, playback rate
+       rises with level (R13).
+- [ ] 17. SharedPreferences: best score (R15) + persisted toggles: ghost,
+       SFX, music, 7-bag (R16).
+- [ ] 18. Emulator end-to-end pass; fix what looks or sounds wrong.
