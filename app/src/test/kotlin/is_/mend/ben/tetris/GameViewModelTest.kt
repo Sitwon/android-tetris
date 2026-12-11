@@ -215,4 +215,69 @@ class GameViewModelTest {
     viewModel.setMusicEnabled(true)
     assertEquals(2, music.calls.count { it == "start" })
   }
+
+  private class FakePrefsStore(var state: PrefsState = PrefsState()) : PrefsStore {
+    override fun load() = state
+    override fun save(state: PrefsState) { this.state = state }
+  }
+
+  // R16: toggles and best score load from prefs.
+  @Test
+  fun loadedPrefsApply() = runTest {
+    val music = FakeMusicSink()
+    val store = FakePrefsStore(PrefsState(bestScore = 5, ghost = false, sfx = false, music = false, bag = true))
+    val viewModel = GameViewModel(scope = backgroundScope, music = music, prefs = store)
+    assertEquals(false, viewModel.sfxEnabled)
+    assertEquals(false, viewModel.musicEnabled)
+    assertEquals(false, viewModel.ghostEnabled)
+    assertEquals(true, viewModel.bagEnabled)
+    assertEquals(5, viewModel.bestScore)
+    assertTrue("start" !in music.calls) // music off in prefs stays off
+  }
+
+  // R16: toggle changes persist immediately.
+  @Test
+  fun togglesPersist() = runTest {
+    val store = FakePrefsStore()
+    val viewModel = GameViewModel(scope = backgroundScope, prefs = store)
+    viewModel.setGhostEnabled(false)
+    viewModel.setSfxEnabled(false)
+    viewModel.setMusicEnabled(false)
+    viewModel.setBagEnabled(true)
+    assertEquals(false, store.state.ghost)
+    assertEquals(false, store.state.sfx)
+    assertEquals(false, store.state.music)
+    assertEquals(true, store.state.bag)
+  }
+
+  // R15: the best score is saved when a game ends with a higher score.
+  @Test
+  fun bestScoreSavedOnGameOver() = runTest {
+    val store = FakePrefsStore()
+    val viewModel = GameViewModel(scope = backgroundScope, prefs = store)
+    viewModel.hardDrop() // earn some points
+    val score = viewModel.game.score
+    assertTrue(score > 0)
+    for (row in 0..1) for (col in 3..6) viewModel.game.board.cells[row * 10 + col] = 1
+    viewModel.game.spawn()
+    advanceTimeBy(1000)
+    runCurrent()
+    assertEquals(GameState.GameOver, viewModel.state.value)
+    assertEquals(score, store.state.bestScore)
+  }
+
+  // R18 + R15: new game starts fresh with the bag setting applied.
+  @Test
+  fun newGameResetsAndAppliesBag() = runTest {
+    val store = FakePrefsStore(PrefsState(bag = true))
+    val viewModel = GameViewModel(scope = backgroundScope, prefs = store)
+    viewModel.hardDrop() // put something on the board
+    viewModel.newGame()
+    assertEquals(GameState.Playing, viewModel.state.value)
+    assertEquals(true, viewModel.game.useBag)
+    assertEquals(0, viewModel.game.score)
+    assertEquals(false, viewModel.game.isOver)
+    assertTrue(viewModel.game.board.cells.all { it == 0 })
+    assertEquals(false, viewModel.game.piece == null)
+  }
 }
