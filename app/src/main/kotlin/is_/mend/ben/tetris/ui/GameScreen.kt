@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
@@ -68,6 +69,27 @@ fun Hud(viewModel: GameViewModel, ui: GameUiState, modifier: Modifier = Modifier
     Text(text = "Score ${ui.score}", style = MaterialTheme.typography.titleMedium)
     Text(text = "Level ${ui.level}", style = MaterialTheme.typography.titleMedium)
     Text(text = "Lines ${ui.lines}", style = MaterialTheme.typography.titleMedium)
+    // R22: next-piece preview — spawn shape, centered in a fixed 4×2-cell window.
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+      Text(text = "Next", style = MaterialTheme.typography.labelSmall)
+      Canvas(modifier = Modifier.size(32.dp)) {
+        val type = ui.nextPiece ?: return@Canvas
+        val shape = type.spawnShape
+        val color = CELL_COLORS[type.ordinal + 1]
+        val cols = shape.maxOf { it.first } - shape.minOf { it.first } + 1
+        val rows = shape.maxOf { it.second } - shape.minOf { it.second } + 1
+        val cell = minOf(size.width / 4, size.height / 2)
+        val left = (size.width - cols * cell) / 2
+        val top = (size.height - rows * cell) / 2
+        for ((cx, cy) in shape) {
+          drawRect(
+            color = color,
+            topLeft = Offset(left + (cx - shape.minOf { it.first }) * cell + 1, top + (cy - shape.minOf { it.second }) * cell + 1),
+            size = Size(cell - 2, cell - 2),
+          )
+        }
+      }
+    }
     ControlButton("⏸", "Pause") { viewModel.pause() }
   }
 }
