@@ -90,6 +90,14 @@ class Game(private val random: Random = Random.Default, useBag: Boolean = false)
     lock(resting)
   }
 
+  // R8: ghost = current piece at its lowest valid Y (toggle lives in the UI).
+  fun ghost(): Piece? {
+    val current = piece ?: return null
+    var y = current.y
+    while (current.copy(y = y + 1).fits(board)) y++
+    return current.copy(y = y)
+  }
+
   private fun lock(p: Piece) {
     for ((cx, cy) in p.cells) board.cells[cy * board.width + cx] = p.type.ordinal + 1
     piece = null

@@ -25,7 +25,7 @@ unless the user says otherwise. An item is done only when its tests pass and
 - [x] 8. Red: level-up test → Green: level = 1 + lines÷10, tick interval
        shrinks (R2, R6).
 - [x] 9. Red: game-over test → Green: spawn overlap ends game (R7).
-- [ ] 10. Red: ghost test → Green: ghost Y = lowest valid position (R8).
+- [x] 10. Red: ghost test → Green: ghost Y = lowest valid position (R8).
 - [ ] 11. ViewModel: tick loop with test dispatcher, state machine
        (Playing/Paused/GameOver), input routing (R2, R11).
 - [ ] 12. Compose UI: board Canvas + HUD (R17). Visual check on emulator;
