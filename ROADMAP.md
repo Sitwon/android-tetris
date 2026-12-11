@@ -11,7 +11,7 @@ unless the user says otherwise. An item is done only when its tests pass and
        empty `Game.kt` with board dimensions (R1, N3).
 - [x] 3. Red: piece spawn test → Green: spawn of the 7 tetrominoes, centered
        at top; pure-random next piece (R1, R18).
-- [ ] 3b. Red: 7-bag test → Green: 7-bag mode when enabled (R18).
+- [x] 3b. Red: 7-bag test → Green: 7-bag mode when enabled (R18).
 - [ ] 4. Red: gravity/collision test → Green: `tick()` drops piece one row,
        blocked cells stop it (R2).
 - [ ] 5. Red: rotation + nudge test → Green: `rotate()` with ±1-cell nudge
