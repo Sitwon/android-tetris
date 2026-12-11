@@ -115,4 +115,38 @@ class GameTest {
     val height = piece.cells.maxOf { it.second } - piece.cells.minOf { it.second } + 1
     assertEquals(20 - height, piece.y)
   }
+
+  // R3: rotation support — find a seeded game whose first spawn is the given type.
+  private fun seededGameWith(type: PieceType): Game {
+    for (seed in 0 until 1000) {
+      val game = Game(Random(seed))
+      game.spawn()
+      if (game.piece!!.type == type) return game
+    }
+    error("no seed produced $type")
+  }
+
+  @Test
+  fun rotateTurnsPieceClockwise() {
+    val game = seededGameWith(PieceType.T)
+    game.rotate()
+    assertEquals(setOf(4 to 0, 5 to 0, 5 to 1, 5 to 2), game.piece!!.cells.toSet())
+  }
+
+  @Test
+  fun oPieceDoesNotRotate() {
+    val game = seededGameWith(PieceType.O)
+    val before = game.piece!!.cells
+    game.rotate()
+    assertEquals(before.toSet(), game.piece!!.cells.toSet())
+  }
+
+  @Test
+  fun blockedRotationLeavesPieceUnchanged() {
+    val game = seededGameWith(PieceType.T)
+    repeat(50) { game.tick() } // piece rests on the floor
+    val before = game.piece!!.cells
+    game.rotate()
+    assertEquals(before.toSet(), game.piece!!.cells.toSet())
+  }
 }
