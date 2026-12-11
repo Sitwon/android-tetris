@@ -70,4 +70,15 @@ class GameViewModelTest {
     runCurrent()
     assertEquals(GameState.GameOver, viewModel.state.value)
   }
+
+  // After a lock the driver spawns the next piece (R7); otherwise the game would freeze.
+  @Test
+  fun hardDropSpawnsNextPiece() = runTest {
+    val viewModel = GameViewModel(scope = backgroundScope)
+    viewModel.hardDrop()
+    assertTrue(viewModel.game.board.cells.any { it != 0 })
+    assertEquals(GameState.Playing, viewModel.state.value)
+    assertEquals(false, viewModel.game.isOver)
+    assertEquals(false, viewModel.game.piece == null) // a new piece must be falling
+  }
 }
