@@ -149,4 +149,71 @@ class GameViewModelTest {
     viewModel.move(-1)
     assertEquals(emptyList<String>(), sound.played)
   }
+
+  private class FakeMusicSink : MusicSink {
+    val calls = mutableListOf<String>()
+    val rates = mutableListOf<Float>()
+    override fun start() { calls += "start" }
+    override fun pause() { calls += "pause" }
+    override fun setRate(rate: Float) { rates += rate }
+  }
+
+  // R13: music starts when the game starts.
+  @Test
+  fun musicStartsWithTheGame() = runTest {
+    val music = FakeMusicSink()
+    GameViewModel(scope = backgroundScope, music = music)
+    assertTrue("start" in music.calls)
+  }
+
+  // R13: music pauses with the game and restarts on resume.
+  @Test
+  fun musicPausesWithGameAndResumes() = runTest {
+    val music = FakeMusicSink()
+    val viewModel = GameViewModel(scope = backgroundScope, music = music)
+    viewModel.pause()
+    viewModel.resume()
+    assertTrue("pause" in music.calls)
+    assertTrue(music.calls.count { it == "start" } == 2)
+  }
+
+  // R13: game over pauses the music.
+  @Test
+  fun gameOverPausesMusic() = runTest {
+    val music = FakeMusicSink()
+    val viewModel = GameViewModel(scope = backgroundScope, music = music)
+    for (row in 0..1) for (col in 3..6) viewModel.game.board.cells[row * 10 + col] = 1
+    viewModel.game.spawn()
+    advanceTimeBy(1000)
+    runCurrent()
+    assertTrue("pause" in music.calls)
+  }
+
+  // R13: reaching level 2 raises the playback rate slightly.
+  @Test
+  fun levelUpRaisesMusicRate() = runTest {
+    val music = FakeMusicSink()
+    val game = Game(Random(seedFor(PieceType.I, PieceType.I, PieceType.O)))
+    val viewModel = GameViewModel(scope = backgroundScope, game = game, music = music)
+    viewModel.game.spawn() // I
+    clearFourLinesWithI(game)
+    viewModel.game.spawn() // I
+    clearFourLinesWithI(game)
+    viewModel.game.spawn() // O falls through the 4/5 gap, clears rows 18–19
+    for (row in 16..19) for (col in 0 until 10) if (col < 4 || col > 5) game.board.cells[row * 10 + col] = 1
+    viewModel.hardDrop()
+    assertEquals(2, viewModel.game.level)
+    assertEquals(listOf(musicRate(2)), music.rates)
+  }
+
+  // R13: the music toggle silences without stopping SFX.
+  @Test
+  fun musicToggleControlsRouting() = runTest {
+    val music = FakeMusicSink()
+    val viewModel = GameViewModel(scope = backgroundScope, music = music)
+    viewModel.setMusicEnabled(false)
+    assertTrue("pause" in music.calls)
+    viewModel.setMusicEnabled(true)
+    assertEquals(2, music.calls.count { it == "start" })
+  }
 }
