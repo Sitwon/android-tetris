@@ -1,0 +1,72 @@
+package is_.mend.ben.tetris
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+
+sealed interface GameState {
+  data object Playing : GameState
+  data object Paused : GameState
+  data object GameOver : GameState
+}
+
+// R2, R11: owns the tick loop and pause/resume. R19: the lifecycle ON_STOP wiring calls pause();
+// resume stays explicit. Tests inject `scope` to run the loop on a test dispatcher.
+class GameViewModel(scope: CoroutineScope? = null) : ViewModel() {
+  val game = Game()
+
+  private val tickScope: CoroutineScope = scope ?: viewModelScope
+  private val _state = MutableStateFlow<GameState>(GameState.Playing)
+  val state: StateFlow<GameState> = _state
+  private var tickJob: Job? = null
+
+  init {
+    game.spawn()
+    startTick()
+  }
+
+  private fun startTick() {
+    tickJob = tickScope.launch {
+      while (_state.value == GameState.Playing) {
+        delay(game.tickIntervalMs.toLong())
+        game.tick()
+        if (game.isOver) _state.value = GameState.GameOver
+      }
+    }
+  }
+
+  // R11 + R19: pausing stops the loop; only an explicit resume() restarts it.
+  fun pause() {
+    if (_state.value != GameState.Playing) return
+    _state.value = GameState.Paused
+    tickJob?.cancel()
+  }
+
+  fun resume() {
+    if (_state.value != GameState.Paused) return
+    _state.value = GameState.Playing
+    startTick()
+  }
+
+  // R9: input routes only while playing.
+  fun move(dx: Int) {
+    if (_state.value == GameState.Playing) game.move(dx)
+  }
+
+  fun rotate() {
+    if (_state.value == GameState.Playing) game.rotate()
+  }
+
+  fun softDrop() {
+    if (_state.value == GameState.Playing) game.softDrop()
+  }
+
+  fun hardDrop() {
+    if (_state.value == GameState.Playing) game.hardDrop()
+  }
+}
