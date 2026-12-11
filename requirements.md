@@ -50,7 +50,9 @@ Classic single-player Tetris. Each requirement is phrased to map to at least one
 
 ## Resolved decisions
 
-- Application ID / package: `is.mend.ben.tetris`.
+- Application ID / package: `is.mend.ben.tetris`. Kotlin namespace is
+  `is_.mend.ben.tetris` — the trailing underscore escapes Kotlin's `is`
+  keyword; do not remove it.
 - Pieces spawn fully inside the board on rows 0–1, per-piece x-offset; no hidden rows above.
 - Rotation uses precomputed 4-state tables per piece; O does not rotate.
 - Buttons are tap-only, no hold auto-repeat.
