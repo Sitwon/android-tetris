@@ -194,9 +194,69 @@ class GameTest {
     assertEquals(132, game.score)
   }
 
+  // R6: level = 1 + cleared lines ÷ 10.
+  @Test
+  fun levelStartsAtOne() {
+    assertEquals(1, Game().level)
+    assertEquals(0, Game().lines)
+  }
+
+  // R6 + R5(×level): reach level 2 after 10 lines; clears pay the level multiplier.
+  @Test
+  fun tenLinesRaiseLevelToTwo() {
+    val game = Game(Random(seedFor(PieceType.I, PieceType.I, PieceType.O)))
+    clearFourLinesWithI(game)
+    assertEquals(4, game.lines)
+    assertEquals(1, game.level)
+    assertEquals(832, game.score) // 32 drop + 800 clear
+
+    game.spawn() // I
+    clearFourLinesWithI(game)
+    assertEquals(8, game.lines)
+    assertEquals(1, game.level)
+    assertEquals(1664, game.score)
+
+    game.spawn() // O clears the two rows it rests on
+    for (row in 16..19) for (col in 0 until 10) if (col < 4 || col > 5) game.board.cells[row * 10 + col] = 1
+    game.hardDrop() // 16 rows (+32), 2 lines at level 1 (+300)
+    assertEquals(10, game.lines)
+    assertEquals(2, game.level)
+    assertEquals(1996, game.score)
+  }
+
+  // R5(×level): a clear at level 2 pays double.
+  @Test
+  fun clearAtLevelTwoPaysDouble() {
+    val game = Game(Random(seedFor(PieceType.I, PieceType.I, PieceType.O, PieceType.T), limit = 20000))
+    repeat(3) { clearFourLinesWithI(game); if (it != 2) game.spawn() }
+    // pieces 1,2 = I (4 lines each), piece 3 = O (2 lines) → 10 lines, level 2
+    assertEquals(2, game.level)
+    game.spawn() // T clears the two rows it rests on
+    for (row in 18..19) for (col in 0 until 10) if (col < 3 || col > 5) game.board.cells[row * 10 + col] = 1
+    game.hardDrop() // 18 rows (+36), 2 lines at level 2 (+600)
+    assertEquals(2632, game.score)
+  }
+
+  // R2: tick interval shrinks with level, floored at 80 ms.
+  @Test
+  fun tickIntervalFollowsFormula() {
+    assertEquals(550, tickInterval(1))
+    assertEquals(500, tickInterval(2))
+    assertEquals(80, tickInterval(12)) // floor
+    assertEquals(tickInterval(1), Game().tickIntervalMs)
+  }
+
+  // R5: line score = base × level (pure function pinned here).
+  @Test
+  fun lineScoreIsBaseTimesLevel() {
+    assertEquals(100, lineScore(1, 1))
+    assertEquals(800, lineScore(4, 1))
+    assertEquals(200, lineScore(1, 2))
+  }
+
   // R3: rotation support — find a seed whose spawn sequence starts with the given types.
-  private fun seedFor(vararg types: PieceType): Int {
-    for (seed in 0 until 1000) {
+  private fun seedFor(vararg types: PieceType, limit: Int = 20000): Int {
+    for (seed in 0 until limit) {
       val game = Game(Random(seed))
       var ok = true
       for (t in types) {
@@ -212,6 +272,14 @@ class GameTest {
   }
 
   private fun seededGameWith(type: PieceType): Game = Game(Random(seedFor(type))).also { it.spawn() }
+
+  // Four-line clear: fill rows 16–19 except column 9, then drop a vertical I into column 9.
+  private fun clearFourLinesWithI(game: Game) {
+    for (row in 16..19) for (col in 0 until 9) game.board.cells[row * 10 + col] = 1
+    game.rotate() // vertical I
+    repeat(3) { game.move(1) } // column 9
+    game.hardDrop()
+  }
 
   @Test
   fun rotateTurnsPieceClockwise() {
