@@ -109,4 +109,18 @@ class GameScreenTest {
     assertEquals(false, viewModel.game.piece == null) // still falling, not hard-dropped
   }
 
+  // R11: pause via button shows the overlay; resume restores the exact prior state.
+  @Test
+  fun pauseButtonAndResumeRestoreState() {
+    setScreen()
+    composeRule.onNodeWithContentDescription("Pause").performClick()
+    composeRule.waitForIdle()
+    composeRule.onNodeWithText("Paused").assertExists()
+    assertEquals(GameState.Paused, viewModel.state.value)
+    val cells = viewModel.game.piece!!.cells
+    composeRule.onNodeWithContentDescription("Resume").performClick()
+    composeRule.waitForIdle()
+    assertEquals(GameState.Playing, viewModel.state.value)
+    assertEquals(cells, viewModel.game.piece!!.cells)
+  }
 }
