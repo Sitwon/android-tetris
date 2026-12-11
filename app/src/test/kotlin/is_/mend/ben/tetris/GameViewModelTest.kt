@@ -3,6 +3,7 @@ package is_.mend.ben.tetris
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -80,5 +81,73 @@ class GameViewModelTest {
     assertEquals(GameState.Playing, viewModel.state.value)
     assertEquals(false, viewModel.game.isOver)
     assertEquals(false, viewModel.game.piece == null) // a new piece must be falling
+  }
+
+  private class FakeSoundSink : SoundSink {
+    val played = mutableListOf<String>()
+    override fun move() { played += "move" }
+    override fun rotate() { played += "rotate" }
+    override fun lock() { played += "lock" }
+    override fun clear() { played += "clear" }
+    override fun gameOver() { played += "gameOver" }
+    override fun buzz() { played += "buzz" }
+  }
+
+  // R12: input routes the move/rotate sounds.
+  @Test
+  fun inputsRouteSounds() = runTest {
+    val sound = FakeSoundSink()
+    val viewModel = GameViewModel(scope = backgroundScope, sound = sound)
+    viewModel.move(-1)
+    viewModel.rotate()
+    assertTrue("move" in sound.played)
+    assertTrue("rotate" in sound.played)
+  }
+
+  // R12 + R14: a piece lock plays the lock sound and buzzes.
+  @Test
+  fun lockRoutesSoundAndBuzz() = runTest {
+    val sound = FakeSoundSink()
+    val viewModel = GameViewModel(scope = backgroundScope, sound = sound)
+    viewModel.hardDrop()
+    assertTrue("lock" in sound.played)
+    assertTrue("buzz" in sound.played)
+  }
+
+  // R12 + R14: a line clear plays the clear sound (not the lock sound) and buzzes.
+  @Test
+  fun clearRoutesSoundAndBuzz() = runTest {
+    val sound = FakeSoundSink()
+    val game = Game(Random(seedFor(PieceType.I)))
+    val viewModel = GameViewModel(scope = backgroundScope, game = game, sound = sound)
+    for (row in 16..19) for (col in 0 until 9) game.board.cells[row * 10 + col] = 1
+    game.rotate()
+    repeat(3) { game.move(1) }
+    viewModel.hardDrop()
+    assertTrue("clear" in sound.played)
+    assertTrue("lock" !in sound.played)
+    assertTrue("buzz" in sound.played)
+  }
+
+  // R12: game over routes its sound via the tick loop.
+  @Test
+  fun gameOverRoutesSound() = runTest {
+    val sound = FakeSoundSink()
+    val viewModel = GameViewModel(scope = backgroundScope, sound = sound)
+    for (row in 0..1) for (col in 3..6) viewModel.game.board.cells[row * 10 + col] = 1
+    viewModel.game.spawn()
+    advanceTimeBy(1000)
+    runCurrent()
+    assertTrue("gameOver" in sound.played)
+  }
+
+  // R12: the SFX toggle silences routing.
+  @Test
+  fun sfxToggleSilencesRouting() = runTest {
+    val sound = FakeSoundSink()
+    val viewModel = GameViewModel(scope = backgroundScope, sound = sound)
+    viewModel.setSfxEnabled(false)
+    viewModel.move(-1)
+    assertEquals(emptyList<String>(), sound.played)
   }
 }
