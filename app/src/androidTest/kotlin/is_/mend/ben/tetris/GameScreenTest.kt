@@ -123,4 +123,29 @@ class GameScreenTest {
     assertEquals(GameState.Playing, viewModel.state.value)
     assertEquals(cells, viewModel.game.piece!!.cells)
   }
+
+  // R8 + R16: the ghost toggle in the pause menu flips the setting.
+  @Test
+  fun pauseMenuGhostToggleRoutes() {
+    setScreen()
+    composeRule.onNodeWithContentDescription("Pause").performClick()
+    composeRule.waitForIdle()
+    composeRule.onNodeWithContentDescription("Ghost").performClick()
+    composeRule.waitForIdle()
+    assertEquals(false, viewModel.ghostEnabled)
+  }
+
+  // R15: game over shows the dialog with score + best; New game restarts.
+  @Test
+  fun gameOverDialogShowsAndRestarts() {
+    setScreen(game = Game(Random(seedFor(PieceType.O))))
+    for (row in 0..1) for (col in 3..6) viewModel.game.board.cells[row * 10 + col] = 1
+    viewModel.game.spawn()
+    composeRule.waitUntil(5000) { viewModel.state.value == GameState.GameOver }
+    composeRule.onNodeWithText("Game over").assertExists()
+    composeRule.onNodeWithText("New game").performClick()
+    composeRule.waitForIdle()
+    assertEquals(GameState.Playing, viewModel.state.value)
+    assertEquals(false, viewModel.game.piece == null)
+  }
 }
