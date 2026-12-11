@@ -22,7 +22,18 @@ class Game(private val random: Random = Random.Default, useBag: Boolean = false)
     val width = type.spawnShape.maxOf { it.first } - type.spawnShape.minOf { it.first } + 1
     piece = Piece(type, x = (board.width - width) / 2, y = 0)
   }
+
+  // R2: gravity — one row per tick, stopped by collision.
+  fun tick() {
+    val current = piece ?: return
+    val candidate = current.copy(y = current.y + 1)
+    if (candidate.fits(board)) piece = candidate
+  }
 }
+
+// A piece fits when all of its cells are inside the board.
+private fun Piece.fits(board: Board): Boolean =
+  cells.all { (cx, cy) -> cx >= 0 && cx < board.width && cy in 0 until board.height }
 
 class Board(val width: Int, val height: Int)
 
