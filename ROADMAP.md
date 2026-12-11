@@ -28,7 +28,7 @@ unless the user says otherwise. An item is done only when its tests pass and
 - [x] 10. Red: ghost test → Green: ghost Y = lowest valid position (R8).
 - [x] 11. ViewModel: tick loop with test dispatcher, state machine
        (Playing/Paused/GameOver), input routing (R2, R11).
-- [ ] 12. Compose UI: board Canvas + HUD (R17). Visual check on emulator;
+- [x] 12. Compose UI: board Canvas + HUD (R17). Visual check on emulator;
        semantic tests for HUD values.
 - [ ] 13. Controls: button row (R9) → gestures on board area only (R10).
        Semantic tests for taps.

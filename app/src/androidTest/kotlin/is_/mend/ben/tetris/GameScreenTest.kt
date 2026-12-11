@@ -3,6 +3,7 @@ package is_.mend.ben.tetris
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import is_.mend.ben.tetris.ui.GameScreen
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith

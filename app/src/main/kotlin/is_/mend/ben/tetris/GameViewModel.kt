@@ -1,5 +1,8 @@
 package is_.mend.ben.tetris
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineScope
@@ -25,6 +28,14 @@ class GameViewModel(scope: CoroutineScope? = null) : ViewModel() {
   val state: StateFlow<GameState> = _state
   private var tickJob: Job? = null
 
+  // Recomposition trigger: bumped after every game mutation so Compose redraws.
+  var version by mutableIntStateOf(0)
+    private set
+
+  private fun bump() {
+    version++
+  }
+
   init {
     game.spawn()
     startTick()
@@ -35,6 +46,7 @@ class GameViewModel(scope: CoroutineScope? = null) : ViewModel() {
       while (_state.value == GameState.Playing) {
         delay(game.tickIntervalMs.toLong())
         game.tick()
+        bump()
         if (game.isOver) _state.value = GameState.GameOver
       }
     }
@@ -56,17 +68,21 @@ class GameViewModel(scope: CoroutineScope? = null) : ViewModel() {
   // R9: input routes only while playing.
   fun move(dx: Int) {
     if (_state.value == GameState.Playing) game.move(dx)
+    bump()
   }
 
   fun rotate() {
     if (_state.value == GameState.Playing) game.rotate()
+    bump()
   }
 
   fun softDrop() {
     if (_state.value == GameState.Playing) game.softDrop()
+    bump()
   }
 
   fun hardDrop() {
     if (_state.value == GameState.Playing) game.hardDrop()
+    bump()
   }
 }
