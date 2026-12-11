@@ -12,9 +12,19 @@ class Game(private val random: Random = Random.Default, useBag: Boolean = false)
   var piece: Piece? = null
     private set
 
-  // R5: score. Line clears 100/300/500/800 (× level, added in item 8); soft drop 1/row; hard drop 2/row.
+  // R5: score. Line clears 100/300/500/800 × level; soft drop 1/row; hard drop 2/row.
   var score = 0
     private set
+
+  // R6: level = 1 + lines ÷ 10 (floor); R2: tick interval shrinks with level.
+  var level = 1
+    private set
+
+  var lines = 0
+    private set
+
+  val tickIntervalMs: Int
+    get() = tickInterval(level)
 
   fun spawn() {
     val type = if (useBag) {
@@ -73,7 +83,11 @@ class Game(private val random: Random = Random.Default, useBag: Boolean = false)
   private fun lock(p: Piece) {
     for ((cx, cy) in p.cells) board.cells[cy * board.width + cx] = p.type.ordinal + 1
     piece = null
-    score += LINE_SCORES[clearLines()] ?: 0
+    val cleared = clearLines()
+    // R5: pay with the level as it was at lock time, before this clear's lines raise it.
+    score += lineScore(cleared, level)
+    lines += cleared
+    level = 1 + lines / 10
   }
 
   // R4: full rows clear; rows above shift down. Returns the number of cleared rows.
@@ -120,8 +134,12 @@ class Board(val width: Int, val height: Int) {
   val cells = IntArray(width * height)
 }
 
-// R5: base points per simultaneous line count (× level multiplier).
-private val LINE_SCORES = mapOf(1 to 100, 2 to 300, 3 to 500, 4 to 800)
+// R5: base points per simultaneous line count, multiplied by the current level.
+internal fun lineScore(cleared: Int, level: Int): Int =
+  when (cleared) { 1 -> 100; 2 -> 300; 3 -> 500; 4 -> 800; else -> 0 } * level
+
+// R2: tick interval in ms: max(80, 600 − level×50).
+internal fun tickInterval(level: Int): Int = (600 - level * 50).coerceAtLeast(80)
 
 enum class PieceType {
   I, O, T, S, Z, J, L;

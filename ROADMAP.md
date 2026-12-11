@@ -22,7 +22,7 @@ unless the user says otherwise. An item is done only when its tests pass and
        and the R3 ±1-cell rotation nudge test.
 - [x] 7. Red: scoring test → Green: 100/300/500/800 × level, soft/hard drop
        points (R5).
-- [ ] 8. Red: level-up test → Green: level = 1 + lines÷10, tick interval
+- [x] 8. Red: level-up test → Green: level = 1 + lines÷10, tick interval
        shrinks (R2, R6).
 - [ ] 9. Red: game-over test → Green: spawn overlap ends game (R7).
 - [ ] 10. Red: ghost test → Green: ghost Y = lowest valid position (R8).

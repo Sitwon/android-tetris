@@ -205,6 +205,7 @@ class GameTest {
   @Test
   fun tenLinesRaiseLevelToTwo() {
     val game = Game(Random(seedFor(PieceType.I, PieceType.I, PieceType.O)))
+    game.spawn() // I
     clearFourLinesWithI(game)
     assertEquals(4, game.lines)
     assertEquals(1, game.level)
@@ -216,25 +217,34 @@ class GameTest {
     assertEquals(1, game.level)
     assertEquals(1664, game.score)
 
-    game.spawn() // O clears the two rows it rests on
+    game.spawn() // O falls through the column-4/5 gap to the floor
     for (row in 16..19) for (col in 0 until 10) if (col < 4 || col > 5) game.board.cells[row * 10 + col] = 1
-    game.hardDrop() // 16 rows (+32), 2 lines at level 1 (+300)
+    game.hardDrop() // 18 rows (+36), 2 lines paid at level 1 (+300)
     assertEquals(10, game.lines)
     assertEquals(2, game.level)
-    assertEquals(1996, game.score)
+    assertEquals(2000, game.score)
   }
 
   // R5(×level): a clear at level 2 pays double.
   @Test
   fun clearAtLevelTwoPaysDouble() {
-    val game = Game(Random(seedFor(PieceType.I, PieceType.I, PieceType.O, PieceType.T), limit = 20000))
-    repeat(3) { clearFourLinesWithI(game); if (it != 2) game.spawn() }
-    // pieces 1,2 = I (4 lines each), piece 3 = O (2 lines) → 10 lines, level 2
+    val game = Game(Random(seedFor(PieceType.I, PieceType.I, PieceType.O, PieceType.T, limit = 20000)))
+    game.spawn() // I
+    clearFourLinesWithI(game)
+    game.spawn() // I
+    clearFourLinesWithI(game)
+    assertEquals(8, game.lines)
+    game.spawn() // O falls through the column-4/5 gap to the floor, clears rows 18–19
+    for (row in 16..19) for (col in 0 until 10) if (col < 4 || col > 5) game.board.cells[row * 10 + col] = 1
+    game.hardDrop() // 18 rows (+36), 2 lines paid at level 1 (+300)
+    assertEquals(10, game.lines)
     assertEquals(2, game.level)
-    game.spawn() // T clears the two rows it rests on
-    for (row in 18..19) for (col in 0 until 10) if (col < 3 || col > 5) game.board.cells[row * 10 + col] = 1
-    game.hardDrop() // 18 rows (+36), 2 lines at level 2 (+600)
-    assertEquals(2632, game.score)
+    assertEquals(2000, game.score)
+    game.spawn() // T rests on rows 17–18 (the O's clear shifted prior prefills down 2)
+    for (col in 0 until 10) if (col < 3 || col > 5) game.board.cells[17 * 10 + col] = 1 // gaps 3,4,5
+    game.board.cells[18 * 10 + 5] = 1 // shifted stack covers 0–3, 6–9; T's nub fills 4
+    game.hardDrop() // 17 rows (+34), 2 lines paid at level 2 (+600)
+    assertEquals(2634, game.score)
   }
 
   // R2: tick interval shrinks with level, floored at 80 ms.
