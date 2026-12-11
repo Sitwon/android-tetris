@@ -94,4 +94,25 @@ class GameTest {
     fun firstThree() = Game(Random(7), useBag = true).also { g -> repeat(3) { g.spawn() } }.piece
     assertEquals(firstThree(), firstThree())
   }
+
+  // R2: tick() drops the piece one row.
+  @Test
+  fun tickDropsPieceOneRow() {
+    val game = Game()
+    game.spawn()
+    val before = game.piece!!.y
+    game.tick()
+    assertEquals(before + 1, game.piece!!.y)
+  }
+
+  // R2: a blocked piece (board floor) stops falling.
+  @Test
+  fun tickStopsAtFloor() {
+    val game = Game()
+    game.spawn()
+    repeat(50) { game.tick() }
+    val piece = game.piece!!
+    val height = piece.cells.maxOf { it.second } - piece.cells.minOf { it.second } + 1
+    assertEquals(20 - height, piece.y)
+  }
 }
