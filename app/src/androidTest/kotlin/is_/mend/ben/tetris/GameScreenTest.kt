@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.geometry.Offset
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import is_.mend.ben.tetris.ui.GameScreen
 import org.junit.Assert.assertEquals
@@ -90,14 +91,31 @@ class GameScreenTest {
     assertEquals(1, viewModel.game.piece!!.rotation)
   }
 
-  // R10: fast downward fling = hard drop.
+  // R10: fast downward fling = hard drop (deliberate flick: ≤150 ms and ≥2 cells).
   @Test
   fun fastFlingHardDrops() {
     setScreen()
-    composeRule.onNodeWithTag("board").performTouchInput { swipeDown(durationMillis = 150) }
+    composeRule.onNodeWithTag("board").performTouchInput { swipeDown(durationMillis = 100) }
     composeRule.waitForIdle()
     assertTrue(viewModel.game.board.cells.any { it != 0 })
     assertTrue(viewModel.game.score >= 2)
+  }
+
+  // R10: a slow (≥300 ms) downward drag must NOT hard drop (desensitivity guard).
+  @Test
+  fun mediumSwipeDoesNotHardDrop() {
+    setScreen()
+    composeRule.onNodeWithTag("board").performTouchInput {
+      down(center)
+      advanceEventTime(150)
+      moveTo(center + Offset(0f, visibleSize.height / 4f))
+      advanceEventTime(150)
+      moveTo(center + Offset(0f, visibleSize.height / 2f))
+      up()
+    }
+    composeRule.waitForIdle()
+    assertEquals(0, viewModel.game.board.cells.count { it != 0 }) // nothing locked
+    assertEquals(false, viewModel.game.piece == null)
   }
 
   // R10: slow downward drag = soft drop.

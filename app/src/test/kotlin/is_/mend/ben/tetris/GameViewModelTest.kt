@@ -346,4 +346,13 @@ class GameViewModelTest {
     assertEquals(listOf(19), latest.clearedRows)
     assertEquals(1, latest.clearFx)
   }
+
+  // R15: the best score rides in the render snapshot (shown on the pause screen).
+  @Test
+  fun uiStateCarriesBestScore() = runTest {
+    val store = FakePrefsStore(PrefsState(bestScore = 77))
+    val viewModel = GameViewModel(scope = backgroundScope, prefs = store).play()
+    runCurrent()
+    assertEquals(77, viewModel.uiState.value.bestScore)
+  }
 }

@@ -147,18 +147,21 @@ private fun Modifier.gestures(viewModel: GameViewModel): Modifier = composed {
   val game = viewModel.game
   val drag = pointerInput(Unit) {
     var startAt = 0L
+    var lastEventAt = 0L
     var accX = 0f
     var accY = 0f
     var softDropped = false
     detectDragGestures(
       onDragStart = {
-        startAt = System.currentTimeMillis()
+        startAt = 0L
         accX = 0f
         accY = 0f
         softDropped = false
       },
       onDrag = { change, amount ->
         change.consume()
+        if (startAt == 0L) startAt = change.uptimeMillis // event time — faithful for real fingers and tests
+        lastEventAt = change.uptimeMillis
         accX += amount.x
         accY += amount.y
         val cellPx = size.width / game.board.width
@@ -171,7 +174,7 @@ private fun Modifier.gestures(viewModel: GameViewModel): Modifier = composed {
           accX += cellPx
         }
         // slow drags soft-drop; fast ones stay pending for the fling check on release
-        if (System.currentTimeMillis() - startAt > 250) {
+        if (lastEventAt - startAt > 250) {
           while (accY >= cellPx) {
             viewModel.softDrop()
             accY -= cellPx
@@ -182,7 +185,8 @@ private fun Modifier.gestures(viewModel: GameViewModel): Modifier = composed {
       },
       onDragEnd = {
         val cellPx = size.width / game.board.width
-        if (!softDropped && accY >= cellPx && System.currentTimeMillis() - startAt <= 250) {
+        // R10: hard drop only on a deliberate flick — fast AND far, not a casual swipe
+        if (!softDropped && accY >= 2 * cellPx && lastEventAt - startAt <= 150) {
           viewModel.hardDrop()
         }
         accX = 0f
@@ -195,14 +199,13 @@ private fun Modifier.gestures(viewModel: GameViewModel): Modifier = composed {
   }
 }
 
-// R9: button row.
+// R9: button row (soft drop lives on the slow downward drag gesture).
 @Composable
 fun Controls(viewModel: GameViewModel, modifier: Modifier = Modifier) {
   Row(modifier, horizontalArrangement = Arrangement.SpaceEvenly) {
     ControlButton("←", "Move left") { viewModel.move(-1) }
     ControlButton("⟳", "Rotate") { viewModel.rotate() }
     ControlButton("→", "Move right") { viewModel.move(1) }
-    ControlButton("↓", "Soft drop") { viewModel.softDrop() }
     ControlButton("⤓", "Hard drop") { viewModel.hardDrop() }
   }
 }
@@ -230,12 +233,13 @@ fun GameScreen(viewModel: GameViewModel, modifier: Modifier = Modifier) {
       .fillMaxSize()
       .windowInsetsPadding(WindowInsets.safeDrawing) // keep OS bars/cutouts off functional areas
       .padding(8.dp),
+    horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     Hud(viewModel, ui, Modifier.fillMaxWidth().padding(vertical = 8.dp))
+    Spacer(Modifier.height(8.dp))
     Box(
       Modifier
-        .fillMaxWidth()
-        .weight(1f)
+        .weight(1f, fill = false) // shrink to the 10:20 board aspect; never overlap the controls
         .aspectRatio(1f / 2f),
     ) {
       BoardCanvas(
@@ -248,6 +252,7 @@ fun GameScreen(viewModel: GameViewModel, modifier: Modifier = Modifier) {
       if (ui.state == GameState.Paused) PausedOverlay(viewModel, ui)
       if (ui.state == GameState.GameOver) GameOverDialog(viewModel, ui)
     }
+    Spacer(Modifier.height(8.dp))
     Controls(viewModel, Modifier.fillMaxWidth())
   }
 }
@@ -261,6 +266,8 @@ private fun PausedOverlay(viewModel: GameViewModel, ui: GameUiState) {
   ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
       Text(text = "Paused", color = Color.White, style = MaterialTheme.typography.headlineMedium)
+      Spacer(Modifier.height(8.dp))
+      Text(text = "Best ${ui.bestScore}", color = Color.White, style = MaterialTheme.typography.titleMedium)
       Spacer(Modifier.height(16.dp))
       ControlButton("▶", "Resume") { viewModel.resume() }
       Spacer(Modifier.height(24.dp))
@@ -291,7 +298,7 @@ private fun GameOverDialog(viewModel: GameViewModel, ui: GameUiState) {
   AlertDialog(
     onDismissRequest = {},
     title = { Text(text = "Game over") },
-    text = { Text(text = "Score ${ui.score} · Best ${viewModel.bestScore}") },
+    text = { Text(text = "Score ${ui.score} · Best ${ui.bestScore}") },
     confirmButton = {
       Button(onClick = { viewModel.newGame() }) { Text(text = "New game") }
     },
