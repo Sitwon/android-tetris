@@ -76,4 +76,22 @@ class GameTest {
     }
     assertEquals(PieceType.entries.toSet(), seen)
   }
+
+  // R18: 7-bag mode — each batch of 7 spawns is a permutation of all seven pieces.
+  @Test
+  fun sevenBagYieldsPermutationOfSeven() {
+    val game = Game(Random(7), useBag = true)
+    val seen = mutableSetOf<PieceType>()
+    repeat(7) {
+      game.spawn()
+      seen += game.piece!!.type
+    }
+    assertEquals(PieceType.entries.toSet(), seen)
+  }
+
+  @Test
+  fun sevenBagIsDeterministic() {
+    fun firstThree() = Game(Random(7), useBag = true).also { g -> repeat(3) { g.spawn() } }.piece
+    assertEquals(firstThree(), firstThree())
+  }
 }
