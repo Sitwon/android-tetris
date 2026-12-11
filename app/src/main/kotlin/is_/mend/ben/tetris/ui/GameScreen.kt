@@ -1,23 +1,33 @@
 package is_.mend.ben.tetris.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.composed
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.gestures.detectDragGestures
 import is_.mend.ben.tetris.GameViewModel
 import is_.mend.ben.tetris.PieceType
 
@@ -108,6 +118,95 @@ fun BoardCanvas(viewModel: GameViewModel, modifier: Modifier = Modifier) {
 fun GameScreen(viewModel: GameViewModel, modifier: Modifier = Modifier) {
   Column(modifier.fillMaxSize().padding(8.dp)) {
     Hud(viewModel, Modifier.fillMaxWidth().padding(vertical = 8.dp))
-    BoardCanvas(viewModel, Modifier.fillMaxWidth().weight(1f).aspectRatio(1f / 2f))
+    BoardCanvas(
+      viewModel,
+      Modifier
+        .fillMaxWidth()
+        .weight(1f)
+        .aspectRatio(1f / 2f)
+        .testTag("board")
+        .gestures(viewModel),
+    )
+    Controls(viewModel, Modifier.fillMaxWidth())
+  }
+}
+
+// R10: gestures on the board area only — horizontal drag moves, slow downward drag soft-drops,
+// fast downward fling hard-drops, tap rotates.
+private fun Modifier.gestures(viewModel: GameViewModel): Modifier = composed {
+  val game = viewModel.game
+  val drag = pointerInput(Unit) {
+    var startAt = 0L
+    var accX = 0f
+    var accY = 0f
+    var softDropped = false
+    detectDragGestures(
+      onDragStart = {
+        startAt = System.currentTimeMillis()
+        accX = 0f
+        accY = 0f
+        softDropped = false
+      },
+      onDrag = { change, amount ->
+        change.consume()
+        accX += amount.x
+        accY += amount.y
+        val cellPx = size.width / game.board.width
+        while (accX >= cellPx) {
+          viewModel.move(1)
+          accX -= cellPx
+        }
+        while (accX <= -cellPx) {
+          viewModel.move(-1)
+          accX += cellPx
+        }
+        // slow drags soft-drop; fast ones stay pending for the fling check on release
+        if (System.currentTimeMillis() - startAt > 250) {
+          while (accY >= cellPx) {
+            viewModel.softDrop()
+            accY -= cellPx
+            softDropped = true
+          }
+        }
+        if (accY <= -cellPx) accY = 0f
+      },
+      onDragEnd = {
+        val cellPx = size.width / game.board.width
+        if (!softDropped && accY >= cellPx && System.currentTimeMillis() - startAt <= 250) {
+          viewModel.hardDrop()
+        }
+        accX = 0f
+        accY = 0f
+      },
+    )
+  }
+  drag.pointerInput(Unit) {
+    detectTapGestures { viewModel.rotate() }
+  }
+}
+
+// R9: button row.
+@Composable
+fun Controls(viewModel: GameViewModel, modifier: Modifier = Modifier) {
+  Row(modifier, horizontalArrangement = Arrangement.SpaceEvenly) {
+    ControlButton("←", "Move left") { viewModel.move(-1) }
+    ControlButton("⟳", "Rotate") { viewModel.rotate() }
+    ControlButton("→", "Move right") { viewModel.move(1) }
+    ControlButton("↓", "Soft drop") { viewModel.softDrop() }
+    ControlButton("⤓", "Hard drop") { viewModel.hardDrop() }
+  }
+}
+
+@Composable
+private fun ControlButton(label: String, description: String, onClick: () -> Unit) {
+  Box(
+    modifier = Modifier
+      .clip(CircleShape)
+      .background(MaterialTheme.colorScheme.surfaceVariant)
+      .clickable(onClick = onClick)
+      .semantics { contentDescription = description }
+      .padding(horizontal = 16.dp, vertical = 12.dp),
+  ) {
+    Text(text = label, style = MaterialTheme.typography.titleLarge)
   }
 }

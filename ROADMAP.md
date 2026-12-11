@@ -30,7 +30,7 @@ unless the user says otherwise. An item is done only when its tests pass and
        (Playing/Paused/GameOver), input routing (R2, R11).
 - [x] 12. Compose UI: board Canvas + HUD (R17). Visual check on emulator;
        semantic tests for HUD values.
-- [ ] 13. Controls: button row (R9) → gestures on board area only (R10).
+- [x] 13. Controls: button row (R9) → gestures on board area only (R10).
        Semantic tests for taps.
 - [ ] 14. Pause/resume stops tick and music, restores exact state (R11);
        lifecycle auto-pause on `ON_STOP` (R19).

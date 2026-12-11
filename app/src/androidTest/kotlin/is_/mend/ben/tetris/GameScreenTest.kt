@@ -30,6 +30,16 @@ class GameScreenTest {
     composeRule.setContent { GameScreen(viewModel) }
   }
 
+  // shortcut: duplicate of GameTest.seedFor (unit and androidTest source sets can't share code), fine to keep in sync
+  private fun seedFor(type: PieceType): Int {
+    for (seed in 0 until 1000) {
+      val game = Game(Random(seed))
+      game.spawn()
+      if (game.piece!!.type == type) return seed
+    }
+    error("no seed produced $type")
+  }
+
   @Test
   fun hudShowsScoreLevelLines() {
     composeRule.setContent { GameScreen(GameViewModel()) }
@@ -54,28 +64,28 @@ class GameScreenTest {
   fun hardDropButtonLocksAndSpawns() {
     setScreen()
     composeRule.onNodeWithContentDescription("Hard drop").performClick()
-    composeRule.awaitIdle()
+    composeRule.waitForIdle()
     assertTrue(viewModel.game.board.cells.any { it != 0 })
     assertEquals(false, viewModel.game.piece == null)
     assertTrue(viewModel.game.score > 0)
   }
 
-  // R10: horizontal drag moves the piece.
+  // R10: horizontal drag moves the piece (a full-width swipe moves several cells).
   @Test
   fun horizontalDragMovesPiece() {
     setScreen()
     val x0 = viewModel.game.piece!!.x
     composeRule.onNodeWithTag("board").performTouchInput { swipeRight() }
-    composeRule.awaitIdle()
-    assertEquals(x0 + 1, viewModel.game.piece!!.x)
+    composeRule.waitForIdle()
+    assertTrue(viewModel.game.piece!!.x > x0)
   }
 
   // R10: tap rotates.
   @Test
   fun tapRotatesPiece() {
     setScreen() // seeded T piece
-    composeRule.onNodeWithTag("board").performTouchInput { click(center) }
-    composeRule.awaitIdle()
+    composeRule.onNodeWithTag("board").performClick()
+    composeRule.waitForIdle()
     assertEquals(1, viewModel.game.piece!!.rotation)
   }
 
@@ -84,7 +94,7 @@ class GameScreenTest {
   fun fastFlingHardDrops() {
     setScreen()
     composeRule.onNodeWithTag("board").performTouchInput { swipeDown(durationMillis = 150) }
-    composeRule.awaitIdle()
+    composeRule.waitForIdle()
     assertTrue(viewModel.game.board.cells.any { it != 0 })
     assertTrue(viewModel.game.score >= 2)
   }
@@ -94,7 +104,7 @@ class GameScreenTest {
   fun slowDragSoftDrops() {
     setScreen()
     composeRule.onNodeWithTag("board").performTouchInput { swipeDown(durationMillis = 2000) }
-    composeRule.awaitIdle()
+    composeRule.waitForIdle()
     assertTrue(viewModel.game.score >= 5)
     assertEquals(false, viewModel.game.piece == null) // still falling, not hard-dropped
   }

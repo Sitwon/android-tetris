@@ -19,10 +19,8 @@ sealed interface GameState {
 }
 
 // R2, R11: owns the tick loop and pause/resume. R19: the lifecycle ON_STOP wiring calls pause();
-// resume stays explicit. Tests inject `scope` to run the loop on a test dispatcher.
-class GameViewModel(scope: CoroutineScope? = null) : ViewModel() {
-  val game = Game()
-
+// resume stays explicit. Tests inject `scope`/`game` for deterministic dispatchers and pieces.
+class GameViewModel(scope: CoroutineScope? = null, val game: Game = Game()) : ViewModel() {
   private val tickScope: CoroutineScope = scope ?: viewModelScope
   private val _state = MutableStateFlow<GameState>(GameState.Playing)
   val state: StateFlow<GameState> = _state
