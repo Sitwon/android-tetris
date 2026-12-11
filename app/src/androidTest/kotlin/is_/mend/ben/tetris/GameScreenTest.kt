@@ -50,6 +50,13 @@ class GameScreenTest {
     composeRule.onNodeWithText("Lines 0").assertExists()
   }
 
+  // R22: the HUD previews the upcoming piece beside the stats.
+  @Test
+  fun hudShowsNextPiecePreview() {
+    composeRule.setContent { GameScreen(GameViewModel()) }
+    composeRule.onNodeWithText("Next").assertExists()
+  }
+
   // R9: buttons route input while playing.
   @Test
   fun leftRightButtonsMovePiece() {
