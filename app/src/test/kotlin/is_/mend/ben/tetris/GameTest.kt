@@ -130,7 +130,7 @@ class GameTest {
   fun rotateTurnsPieceClockwise() {
     val game = seededGameWith(PieceType.T)
     game.rotate()
-    assertEquals(setOf(4 to 0, 5 to 0, 5 to 1, 5 to 2), game.piece!!.cells.toSet())
+    assertEquals(setOf(5 to 0, 5 to 1, 5 to 2, 4 to 1), game.piece!!.cells.toSet())
   }
 
   @Test

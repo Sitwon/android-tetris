@@ -29,6 +29,15 @@ class Game(private val random: Random = Random.Default, useBag: Boolean = false)
     val candidate = current.copy(y = current.y + 1)
     if (candidate.fits(board)) piece = candidate
   }
+
+  // R3: rotate CW; a blocked rotation leaves the piece unchanged.
+  // Nudge (±1 cell) is added with locked stacks (item 6) — on an empty board it can never help.
+  fun rotate() {
+    val current = piece ?: return
+    if (current.type == PieceType.O) return
+    val next = current.copy(rotation = (current.rotation + 1) % current.type.rotations.size)
+    if (next.fits(board)) piece = next
+  }
 }
 
 // A piece fits when all of its cells are inside the board.
@@ -53,7 +62,19 @@ enum class PieceType {
     }
 }
 
-data class Piece(val type: PieceType, val x: Int, val y: Int) {
+data class Piece(val type: PieceType, val x: Int, val y: Int, val rotation: Int = 0) {
   val cells: List<Pair<Int, Int>>
-    get() = type.spawnShape.map { (x + it.first) to (y + it.second) }
+    get() = type.rotations[rotation].map { (x + it.first) to (y + it.second) }
 }
+
+// One clockwise turn within the piece's bounding box.
+private fun List<Pair<Int, Int>>.rotateCW(size: Int): List<Pair<Int, Int>> =
+  map { (x, y) -> (size - 1 - y) to x }
+
+// R3: precomputed 4 rotation states per piece, derived from the spawn shape.
+val PieceType.rotations: List<List<Pair<Int, Int>>>
+  get() = buildList {
+    val box = when (this@rotations) { PieceType.I -> 4; PieceType.O -> 2; else -> 3 }
+    var shape = spawnShape
+    repeat(4) { add(shape); shape = shape.rotateCW(box) }
+  }

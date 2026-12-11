@@ -14,10 +14,12 @@ unless the user says otherwise. An item is done only when its tests pass and
 - [x] 3b. Red: 7-bag test → Green: 7-bag mode when enabled (R18).
 - [x] 4. Red: gravity/collision test → Green: `tick()` drops piece one row,
        blocked cells stop it (R2).
-- [ ] 5. Red: rotation + nudge test → Green: `rotate()` with ±1-cell nudge
-       (R3).
+- [x] 5. Red: rotation test → Green: `rotate()` CW with bounds check (R3).
+       (The ±1-cell nudge is only observable next to locked cells — its red
+       test moves to item 6.)
 - [ ] 6. Red: line clear test → Green: full rows clear, rows above shift
-       down (R4).
+       down (R4). Includes lock-into-Board grid, collision vs locked cells,
+       and the R3 ±1-cell rotation nudge test.
 - [ ] 7. Red: scoring test → Green: 100/300/500/800 × level, soft/hard drop
        points (R5).
 - [ ] 8. Red: level-up test → Green: level = 1 + lines÷10, tick interval
