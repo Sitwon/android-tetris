@@ -20,7 +20,7 @@ sealed interface GameState {
 
 // R2, R11: owns the tick loop and pause/resume. R19: the lifecycle ON_STOP wiring calls pause();
 // resume stays explicit. Tests inject `scope`/`game` for deterministic dispatchers and pieces.
-class GameViewModel(scope: CoroutineScope? = null, val game: Game = Game()) : ViewModel() {
+class GameViewModel(scope: CoroutineScope? = null, val game: Game = Game(), private val sound: SoundSink = NoSound) : ViewModel() {
   private val tickScope: CoroutineScope = scope ?: viewModelScope
   private val _state = MutableStateFlow<GameState>(GameState.Playing)
   val state: StateFlow<GameState> = _state
@@ -34,6 +34,14 @@ class GameViewModel(scope: CoroutineScope? = null, val game: Game = Game()) : Vi
     version++
   }
 
+  // R12: SFX toggle (persistence lands with item 17).
+  var sfxEnabled = true
+    private set
+
+  fun setSfxEnabled(enabled: Boolean) {
+    sfxEnabled = enabled
+  }
+
   init {
     game.spawn()
     startTick()
@@ -43,10 +51,15 @@ class GameViewModel(scope: CoroutineScope? = null, val game: Game = Game()) : Vi
     tickJob = tickScope.launch {
       while (_state.value == GameState.Playing) {
         delay(game.tickIntervalMs.toLong())
+        val pieceBefore = game.piece
+        val linesBefore = game.lines
         game.tick()
-        spawnAfterLock()
+        onPieceLocked(pieceBefore, linesBefore)
         bump()
-        if (game.isOver) _state.value = GameState.GameOver
+        if (game.isOver) {
+          _state.value = GameState.GameOver
+          if (sfxEnabled) sound.gameOver()
+        }
       }
     }
   }
@@ -54,6 +67,16 @@ class GameViewModel(scope: CoroutineScope? = null, val game: Game = Game()) : Vi
   // R7: after a lock the next piece spawns immediately (game-over spawn overlap still applies).
   private fun spawnAfterLock() {
     if (!game.isOver && game.piece == null) game.spawn()
+  }
+
+  // R12 + R14: a locked piece plays lock/clear sound and buzzes, then the next piece spawns.
+  private fun onPieceLocked(pieceBefore: Piece?, linesBefore: Int) {
+    if (pieceBefore == null || game.piece != null) return
+    if (sfxEnabled) {
+      if (game.lines > linesBefore) sound.clear() else sound.lock()
+      sound.buzz()
+    }
+    spawnAfterLock()
   }
 
   // R11 + R19: pausing stops the loop; only an explicit resume() restarts it.
@@ -71,12 +94,18 @@ class GameViewModel(scope: CoroutineScope? = null, val game: Game = Game()) : Vi
 
   // R9: input routes only while playing.
   fun move(dx: Int) {
-    if (_state.value == GameState.Playing) game.move(dx)
+    if (_state.value == GameState.Playing) {
+      game.move(dx)
+      if (sfxEnabled) sound.move()
+    }
     bump()
   }
 
   fun rotate() {
-    if (_state.value == GameState.Playing) game.rotate()
+    if (_state.value == GameState.Playing) {
+      game.rotate()
+      if (sfxEnabled) sound.rotate()
+    }
     bump()
   }
 
@@ -86,8 +115,12 @@ class GameViewModel(scope: CoroutineScope? = null, val game: Game = Game()) : Vi
   }
 
   fun hardDrop() {
-    if (_state.value == GameState.Playing) game.hardDrop()
-    spawnAfterLock()
+    if (_state.value == GameState.Playing) {
+      val pieceBefore = game.piece
+      val linesBefore = game.lines
+      game.hardDrop()
+      onPieceLocked(pieceBefore, linesBefore) // spawns the next piece
+    }
     bump()
   }
 }

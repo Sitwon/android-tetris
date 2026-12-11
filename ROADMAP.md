@@ -34,7 +34,7 @@ unless the user says otherwise. An item is done only when its tests pass and
        Semantic tests for taps.
 - [x] 14. Pause/resume stops tick and music, restores exact state (R11);
        lifecycle auto-pause on `ON_STOP` (R19).
-- [ ] 15. SFX wrapper + toggles, haptics on lock/clear (R12, R14). Wrapper
+- [x] 15. SFX wrapper + toggles, haptics on lock/clear (R12, R14). Wrapper
        thin; routing asserted via fakes.
 - [ ] 16. `Music.kt`: synthesized Korobeiniki loop, own toggle, playback rate
        rises with level (R13).

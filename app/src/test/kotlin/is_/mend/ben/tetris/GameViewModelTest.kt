@@ -83,8 +83,24 @@ class GameViewModelTest {
     assertEquals(false, viewModel.game.piece == null) // a new piece must be falling
   }
 
-  private class FakeSoundSink : SoundSink {
-    val played = mutableListOf<String>()
+  // shortcut: duplicate of GameTest.seedFor — private to that class, fine to keep in sync
+  private fun seedFor(vararg types: PieceType, limit: Int = 20000): Int {
+    for (seed in 0 until limit) {
+      val game = Game(Random(seed))
+      var ok = true
+      for (t in types) {
+        game.spawn()
+        if (game.piece!!.type != t) {
+          ok = false
+          break
+        }
+      }
+      if (ok) return seed
+    }
+    error("no seed produced $types")
+  }
+
+  private class FakeSoundSink : SoundSink {    val played = mutableListOf<String>()
     override fun move() { played += "move" }
     override fun rotate() { played += "rotate" }
     override fun lock() { played += "lock" }

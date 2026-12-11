@@ -9,11 +9,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import is_.mend.ben.tetris.ui.GameScreen
 import is_.mend.ben.tetris.ui.theme.TetrisTheme
 
 class MainActivity : ComponentActivity() {
-  val gameViewModel: GameViewModel by viewModels()
+  val gameViewModel: GameViewModel by viewModels {
+    viewModelFactory { initializer { GameViewModel(sound = AndroidSoundSink(applicationContext)) } }
+  }
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
