@@ -105,15 +105,15 @@ class GameTest {
     assertEquals(before + 1, game.piece!!.y)
   }
 
-  // R2: a blocked piece (board floor) stops falling.
+  // R2 + R4: a blocked piece locks into the board grid on the next tick.
   @Test
-  fun tickStopsAtFloor() {
-    val game = Game()
-    game.spawn()
+  fun blockedTickLocksPieceIntoBoard() {
+    val game = seededGameWith(PieceType.O)
     repeat(50) { game.tick() }
-    val piece = game.piece!!
-    val height = piece.cells.maxOf { it.second } - piece.cells.minOf { it.second } + 1
-    assertEquals(20 - height, piece.y)
+    assertEquals(null, game.piece)
+    val filled = game.board.cells.withIndex().filter { it.value != 0 }.map { it.index }
+    assertEquals(setOf(18 * 10 + 4, 18 * 10 + 5, 19 * 10 + 4, 19 * 10 + 5), filled.toSet())
+    assertEquals(PieceType.O.ordinal + 1, game.board.cells[19 * 10 + 4])
   }
 
   // R3: rotation support — find a seeded game whose first spawn is the given type.
