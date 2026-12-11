@@ -46,33 +46,56 @@ class AndroidMusic : MusicSink {
   }
 
   private fun renderLoop(): ShortArray {
-    val eighth = 0.2 // seconds per eighth note at tempo ~150
-    // (frequency in Hz, length in eighths; 0 = rest). Phrase 1 + phrase 2 twice.
-    val notes = listOf(
-      659.25 to 2, 493.88 to 1, 523.25 to 1, 587.33 to 2, 523.25 to 1, 493.88 to 1,
-      440.0 to 2, 440.0 to 2, 523.25 to 1, 659.25 to 1, 587.33 to 2, 523.25 to 1, 493.88 to 2,
-      523.25 to 1, 587.33 to 1, 659.25 to 2, 523.25 to 2, 440.0 to 2, 440.0 to 2,
-      0.0 to 4,
-      587.33 to 2, 698.46 to 1, 880.0 to 1, 783.99 to 2, 698.46 to 1, 659.25 to 1,
-      523.25 to 2, 659.25 to 1, 587.33 to 1, 523.25 to 2, 493.88 to 1, 493.88 to 1,
-      523.25 to 2, 587.33 to 1, 659.25 to 2, 523.25 to 2, 440.0 to 2, 440.0 to 2,
-      0.0 to 4,
-      587.33 to 2, 698.46 to 1, 880.0 to 1, 783.99 to 2, 698.46 to 1, 659.25 to 1,
-      523.25 to 2, 659.25 to 1, 587.33 to 1, 523.25 to 2, 493.88 to 1, 493.88 to 1,
-      523.25 to 2, 587.33 to 1, 659.25 to 2, 523.25 to 2, 440.0 to 2, 440.0 to 2,
-      0.0 to 4,
+    val eighth = 0.2 // seconds per eighth note (~150 BPM, close to the NES tempo)
+    // Korobeiniki / NES Type-A transcription (rhythm per the standard transcription):
+    // (note name, length in eighths; 0.5 = sixteenth; "R" = rest). A section twice + bass break.
+    val loop = listOf(
+      // A section, first pass
+      "E5" to 2.0, "B4" to 1.0, "C5" to 1.0, "D5" to 1.0, "E5" to 0.5, "D5" to 0.5, "C5" to 1.0, "B4" to 1.0,
+      "A4" to 2.0, "A4" to 1.0, "C5" to 1.0, "E5" to 2.0, "D5" to 1.0, "C5" to 1.0,
+      "B4" to 3.0, "C5" to 1.0, "D5" to 2.0, "E5" to 2.0,
+      "C5" to 2.0, "A4" to 2.0, "A4" to 4.0,
+      "R" to 1.0, "D5" to 2.0, "F5" to 1.0, "A5" to 2.0, "G5" to 1.0, "F5" to 1.0,
+      "E5" to 3.0, "C5" to 1.0, "E5" to 2.0, "D5" to 1.0, "C5" to 1.0,
+      "B4" to 2.0, "B4" to 1.0, "C5" to 1.0, "D5" to 2.0, "E5" to 2.0,
+      "C5" to 2.0, "A4" to 2.0, "A4" to 2.0, "R" to 2.0,
+      // A section, repeat
+      "E5" to 2.0, "B4" to 1.0, "C5" to 1.0, "D5" to 1.0, "E5" to 0.5, "D5" to 0.5, "C5" to 1.0, "B4" to 1.0,
+      "A4" to 2.0, "A4" to 1.0, "C5" to 1.0, "E5" to 2.0, "D5" to 1.0, "C5" to 1.0,
+      "B4" to 3.0, "C5" to 1.0, "D5" to 2.0, "E5" to 2.0,
+      "C5" to 2.0, "A4" to 2.0, "A4" to 4.0,
+      "R" to 1.0, "D5" to 2.0, "F5" to 1.0, "A5" to 2.0, "G5" to 1.0, "F5" to 1.0,
+      "E5" to 3.0, "C5" to 1.0, "E5" to 2.0, "D5" to 1.0, "C5" to 1.0,
+      "B4" to 2.0, "B4" to 1.0, "C5" to 1.0, "D5" to 2.0, "E5" to 2.0,
+      "C5" to 2.0, "A4" to 2.0, "A4" to 2.0, "R" to 2.0,
+      // Bass break
+      "E4" to 4.0, "C4" to 4.0, "D4" to 4.0, "B3" to 4.0,
+      "C4" to 4.0, "A3" to 4.0, "G#3" to 4.0, "B3" to 4.0,
+      "E4" to 4.0, "C4" to 4.0, "D4" to 4.0, "B3" to 4.0,
+      "C4" to 2.0, "E4" to 2.0, "C5" to 4.0, "G#4" to 8.0,
     )
+    val freqs = mapOf(
+      "A3" to 220.0, "B3" to 246.94, "G#3" to 207.65,
+      "C4" to 261.63, "D4" to 293.66, "E4" to 329.63,
+      "G#4" to 415.3, "A4" to 440.0, "B4" to 493.88,
+      "C5" to 523.25, "D5" to 587.33, "E5" to 659.25,
+      "F5" to 698.46, "G5" to 783.99, "A5" to 880.0, "R" to 0.0,
+    )
+    val gate = 0.85 // crisp articulation: each note sounds for 85% of its slot
     val out = mutableListOf<Short>()
-    for ((freq, units) in notes) {
+    for ((name, units) in loop) {
+      val freq = freqs.getValue(name)
       val count = (units * eighth * sampleRate).toInt()
-      if (freq == 0.0) {
-        repeat(count) { out.add(0) }
-        continue
-      }
+      val sounding = if (freq == 0.0) 0 else (count * gate).toInt()
       var phase = 0.0
       val step = freq / sampleRate
-      repeat(count) {
-        out.add((if (phase < 0.5) 6000 else -6000).toShort())
+      for (i in 0 until count) {
+        val value = when {
+          i >= sounding -> 0 // gate: note rests for the last 15% of its slot
+          phase < 0.5 -> 6000
+          else -> -6000
+        }
+        out.add(value.toShort())
         phase += step
         if (phase >= 1.0) phase -= 1.0
       }
