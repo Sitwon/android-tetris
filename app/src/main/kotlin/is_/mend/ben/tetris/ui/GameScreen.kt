@@ -14,7 +14,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -100,7 +103,7 @@ fun BoardCanvas(viewModel: GameViewModel, modifier: Modifier = Modifier) {
     val ghost = game.ghost()
     val piece = game.piece
     if (piece != null) {
-      if (ghost != null) { // R8: ghost = dim copy at the lowest valid Y (toggle lands with item 17)
+      if (ghost != null && viewModel.ghostEnabled) { // R8: ghost shown only when enabled
         for ((gx, gy) in ghost.cells) {
           drawRect(
             color = CELL_COLORS[ghost.type.ordinal + 1].copy(alpha = 0.25f),
@@ -139,12 +142,13 @@ fun GameScreen(viewModel: GameViewModel, modifier: Modifier = Modifier) {
           .gestures(viewModel),
       )
       if (state == GameState.Paused) PausedOverlay(viewModel)
+      if (state == GameState.GameOver) GameOverDialog(viewModel)
     }
     Controls(viewModel, Modifier.fillMaxWidth())
   }
 }
 
-// R11: paused board shows an overlay; resume is explicit.
+// R11: paused board shows an overlay with resume + settings; R15: game over shows a dialog.
 @Composable
 private fun PausedOverlay(viewModel: GameViewModel) {
   Box(
@@ -155,8 +159,39 @@ private fun PausedOverlay(viewModel: GameViewModel) {
       Text(text = "Paused", color = Color.White, style = MaterialTheme.typography.headlineMedium)
       Spacer(Modifier.height(16.dp))
       ControlButton("▶", "Resume") { viewModel.resume() }
+      Spacer(Modifier.height(24.dp))
+      Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        MenuToggle("Ghost", viewModel.ghostEnabled) { viewModel.setGhostEnabled(it) }
+        MenuToggle("SFX", viewModel.sfxEnabled) { viewModel.setSfxEnabled(it) }
+      }
+      Spacer(Modifier.height(12.dp))
+      Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        MenuToggle("Music", viewModel.musicEnabled) { viewModel.setMusicEnabled(it) }
+        MenuToggle("7-bag", viewModel.bagEnabled) { viewModel.setBagEnabled(it) }
+      }
     }
   }
+}
+
+@Composable
+private fun MenuToggle(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+  Row(verticalAlignment = Alignment.CenterVertically) {
+    Text(text = label, color = Color.White)
+    Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = Modifier.semantics { contentDescription = label })
+  }
+}
+
+// R15: the game-over dialog shows score + best; restart is explicit.
+@Composable
+private fun GameOverDialog(viewModel: GameViewModel) {
+  AlertDialog(
+    onDismissRequest = {},
+    title = { Text(text = "Game over") },
+    text = { Text(text = "Score ${viewModel.game.score} · Best ${viewModel.bestScore}") },
+    confirmButton = {
+      Button(onClick = { viewModel.newGame() }) { Text(text = "New game") }
+    },
+  )
 }
 
 // R10: gestures on the board area only — horizontal drag moves, slow downward drag soft-drops,

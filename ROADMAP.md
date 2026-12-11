@@ -38,6 +38,6 @@ unless the user says otherwise. An item is done only when its tests pass and
        thin; routing asserted via fakes.
 - [x] 16. `Music.kt`: synthesized Korobeiniki loop, own toggle, playback rate
        rises with level (R13).
-- [ ] 17. SharedPreferences: best score (R15) + persisted toggles: ghost,
+- [x] 17. SharedPreferences: best score (R15) + persisted toggles: ghost,
        SFX, music, 7-bag (R16).
 - [ ] 18. Emulator end-to-end pass; fix what looks or sounds wrong.

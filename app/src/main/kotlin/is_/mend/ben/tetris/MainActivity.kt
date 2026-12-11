@@ -16,7 +16,15 @@ import is_.mend.ben.tetris.ui.theme.TetrisTheme
 
 class MainActivity : ComponentActivity() {
   val gameViewModel: GameViewModel by viewModels {
-    viewModelFactory { initializer { GameViewModel(sound = AndroidSoundSink(applicationContext), music = AndroidMusic()) } }
+    viewModelFactory {
+      initializer {
+        GameViewModel(
+          sound = AndroidSoundSink(applicationContext),
+          music = AndroidMusic(),
+          prefs = SharedPrefsStore(applicationContext),
+        )
+      }
+    }
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {

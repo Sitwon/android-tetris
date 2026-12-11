@@ -22,11 +22,14 @@ sealed interface GameState {
 // resume stays explicit. Tests inject `scope`/`game` for deterministic dispatchers and pieces.
 class GameViewModel(
   scope: CoroutineScope? = null,
-  val game: Game = Game(),
+  game: Game = Game(),
   private val sound: SoundSink = NoSound,
   private val music: MusicSink = NoMusic,
+  private val prefs: PrefsStore = NoPrefsStore,
 ) : ViewModel() {
   private val tickScope: CoroutineScope = scope ?: viewModelScope
+  var game: Game = game
+    private set
   private val _state = MutableStateFlow<GameState>(GameState.Playing)
   val state: StateFlow<GameState> = _state
   private var tickJob: Job? = null
@@ -54,12 +57,58 @@ class GameViewModel(
   fun setMusicEnabled(enabled: Boolean) {
     musicEnabled = enabled
     if (!enabled) music.pause() else if (_state.value == GameState.Playing) music.start()
+    persist()
+  }
+
+  // R8: ghost visibility.
+  var ghostEnabled = true
+    private set
+
+  fun setGhostEnabled(enabled: Boolean) {
+    ghostEnabled = enabled
+    persist()
+  }
+
+  // R18: 7-bag applies to the next new game.
+  var bagEnabled = false
+    private set
+
+  fun setBagEnabled(enabled: Boolean) {
+    bagEnabled = enabled
+    persist()
+  }
+
+  // R15: best score.
+  var bestScore = 0
+    private set
+
+  private val loadedPrefs = prefs.load()
+
+  private fun persist() {
+    prefs.save(PrefsState(bestScore, ghostEnabled, sfxEnabled, musicEnabled, bagEnabled))
   }
 
   init {
+    // R16: persisted toggles apply before anything starts.
+    ghostEnabled = loadedPrefs.ghost
+    sfxEnabled = loadedPrefs.sfx
+    musicEnabled = loadedPrefs.music
+    bagEnabled = loadedPrefs.bag
+    bestScore = loadedPrefs.bestScore
     game.spawn()
-    music.start()
+    if (musicEnabled) music.start()
     startTick()
+  }
+
+  // R15 + R18: a fresh game applies the bag setting.
+  fun newGame() {
+    tickJob?.cancel()
+    game = Game(useBag = bagEnabled)
+    _state.value = GameState.Playing
+    game.spawn()
+    if (musicEnabled) music.start()
+    startTick()
+    bump()
   }
 
   private fun startTick() {
@@ -76,6 +125,9 @@ class GameViewModel(
           _state.value = GameState.GameOver
           if (sfxEnabled) sound.gameOver()
           music.pause()
+          // R15: save the best score when a game ends.
+          if (game.score > bestScore) bestScore = game.score
+          persist()
         }
       }
     }

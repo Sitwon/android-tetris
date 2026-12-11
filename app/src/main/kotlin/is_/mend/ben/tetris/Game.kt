@@ -3,10 +3,9 @@ package is_.mend.ben.tetris
 import kotlin.random.Random
 
 // R1: 10x20 board. R18: pure random by default; useBag=true deals 7-bag. N3: pure Kotlin — no Android imports.
-class Game(private val random: Random = Random.Default, useBag: Boolean = false) {
+class Game(private val random: Random = Random.Default, val useBag: Boolean = false) {
   val board = Board(width = 10, height = 20)
 
-  private val useBag = useBag
   private val bag = ArrayDeque<PieceType>()
 
   var piece: Piece? = null
