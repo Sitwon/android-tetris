@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.random.Random
 
 // R1: board is 10x20. N3: engine is pure Kotlin, JVM-testable.
 class GameTest {
@@ -53,5 +54,26 @@ class GameTest {
       assertEquals(0, cells.minOf { it.second })
       assertTrue(cells.maxOf { it.first } < 10 && cells.maxOf { it.second } < 20)
     }
+  }
+
+  // R18: piece order is driven by an injectable seed; pure random still reaches all 7.
+  @Test
+  fun seededSpawningIsDeterministic() {
+    val a = Game(Random(42))
+    a.spawn()
+    val b = Game(Random(42))
+    b.spawn()
+    assertEquals(a.piece, b.piece)
+  }
+
+  @Test
+  fun allSevenTypesAppearAcrossSeeds() {
+    val seen = mutableSetOf<PieceType>()
+    for (seed in 0 until 50) {
+      val game = Game(Random(seed))
+      game.spawn()
+      seen += game.piece!!.type
+    }
+    assertEquals(PieceType.entries.toSet(), seen)
   }
 }
