@@ -289,6 +289,22 @@ class GameTest {
     assertEquals(before, game.board.cells.toList())
   }
 
+  // R8: ghost = current piece at its lowest valid Y.
+  @Test
+  fun ghostSitsAtLowestValidPosition() {
+    val game = seededGameWith(PieceType.O)
+    assertEquals(0, game.piece!!.y)
+    assertEquals(18, game.ghost()!!.y) // bottom row rests on row 19
+    assertEquals(game.piece!!.type, game.ghost()!!.type)
+  }
+
+  @Test
+  fun ghostIsNullWithoutPiece() {
+    val game = seededGameWith(PieceType.O)
+    game.hardDrop() // locks, no piece
+    assertEquals(null, game.ghost())
+  }
+
   // R3: rotation support — find a seed whose spawn sequence starts with the given types.
   private fun seedFor(vararg types: PieceType, limit: Int = 20000): Int {
     for (seed in 0 until limit) {
