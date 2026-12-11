@@ -8,7 +8,8 @@ list lives in `ROADMAP.md`.
 
 ```sh
 ./gradlew testDebugUnitTest          # unit tests — run after every change
-./gradlew connectedDebugAndroidTest  # instrumented tests
+ANDROID_SERIAL=emulator-5554 ./gradlew connectedDebugAndroidTest  # instrumented tests — run them on the emulator only
+./gradlew assembleRelease && adb install -r app/build/outputs/apk/release/app-release.apk  # signed release (needs keystore.properties)
 ./gradlew assembleDebug              # build APK
 ```
 

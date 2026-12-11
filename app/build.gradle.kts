@@ -35,6 +35,11 @@ android {
   }
 
   buildTypes {
+    // Test builds install as a separate app (is.mend.ben.tetris.debug), so
+    // connectedDebugAndroidTest's install/uninstall never wipes the release slot.
+    debug {
+      applicationIdSuffix = ".debug"
+    }
     release {
       isMinifyEnabled = false
       signingConfig = signingConfigs.getByName("release")
