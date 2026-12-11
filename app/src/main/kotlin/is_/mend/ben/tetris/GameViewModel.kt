@@ -1,8 +1,5 @@
 package is_.mend.ben.tetris
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineScope
@@ -17,6 +14,22 @@ sealed interface GameState {
   data object Paused : GameState
   data object GameOver : GameState
 }
+
+// R17: immutable render snapshot the UI collects — the only thing Compose reads.
+data class GameUiState(
+  val board: IntArray,
+  val pieceCells: List<Pair<Int, Int>>?,
+  val ghostCells: List<Pair<Int, Int>>?,
+  val pieceType: PieceType?,
+  val score: Int,
+  val level: Int,
+  val lines: Int,
+  val state: GameState,
+  val ghostEnabled: Boolean,
+  val sfxEnabled: Boolean,
+  val musicEnabled: Boolean,
+  val bagEnabled: Boolean,
+)
 
 // R2, R11: owns the tick loop and pause/resume. R19: the lifecycle ON_STOP wiring calls pause();
 // resume stays explicit. Tests inject `scope`/`game` for deterministic dispatchers and pieces.
@@ -34,12 +47,27 @@ class GameViewModel(
   val state: StateFlow<GameState> = _state
   private var tickJob: Job? = null
 
-  // Recomposition trigger: bumped after every game mutation so Compose redraws.
-  var version by mutableIntStateOf(0)
-    private set
+  // The render snapshot — rebuilt after every mutation.
+  private val _uiState = MutableStateFlow(uiStateOf())
+  val uiState: StateFlow<GameUiState> = _uiState
 
-  private fun bump() {
-    version++
+  private fun uiStateOf(): GameUiState = GameUiState(
+    board = game.board.cells.copyOf(),
+    pieceCells = game.piece?.cells,
+    ghostCells = if (ghostEnabled) game.ghost()?.cells else null, // R8: ghost only when enabled
+    pieceType = game.piece?.type,
+    score = game.score,
+    level = game.level,
+    lines = game.lines,
+    state = _state.value,
+    ghostEnabled = ghostEnabled,
+    sfxEnabled = sfxEnabled,
+    musicEnabled = musicEnabled,
+    bagEnabled = bagEnabled,
+  )
+
+  private fun refresh() {
+    _uiState.value = uiStateOf()
   }
 
   // R12: SFX toggle (persistence lands with item 17).
@@ -48,6 +76,8 @@ class GameViewModel(
 
   fun setSfxEnabled(enabled: Boolean) {
     sfxEnabled = enabled
+    persist()
+    refresh()
   }
 
   // R13: music toggle.
@@ -58,6 +88,7 @@ class GameViewModel(
     musicEnabled = enabled
     if (!enabled) music.pause() else if (_state.value == GameState.Playing) music.start()
     persist()
+    refresh()
   }
 
   // R8: ghost visibility.
@@ -67,6 +98,7 @@ class GameViewModel(
   fun setGhostEnabled(enabled: Boolean) {
     ghostEnabled = enabled
     persist()
+    refresh()
   }
 
   // R18: 7-bag applies to the next new game.
@@ -76,6 +108,7 @@ class GameViewModel(
   fun setBagEnabled(enabled: Boolean) {
     bagEnabled = enabled
     persist()
+    refresh()
   }
 
   // R15: best score.
@@ -98,6 +131,7 @@ class GameViewModel(
     game.spawn()
     if (musicEnabled) music.start()
     startTick()
+    refresh()
   }
 
   // R15 + R18: a fresh game applies the bag setting.
@@ -108,7 +142,7 @@ class GameViewModel(
     game.spawn()
     if (musicEnabled) music.start()
     startTick()
-    bump()
+    refresh()
   }
 
   private fun startTick() {
@@ -120,7 +154,6 @@ class GameViewModel(
         val levelBefore = game.level
         game.tick()
         onPieceLocked(pieceBefore, linesBefore, levelBefore)
-        bump()
         if (game.isOver) {
           _state.value = GameState.GameOver
           if (sfxEnabled) sound.gameOver()
@@ -129,6 +162,7 @@ class GameViewModel(
           if (game.score > bestScore) bestScore = game.score
           persist()
         }
+        refresh()
       }
     }
   }
@@ -156,6 +190,7 @@ class GameViewModel(
     _state.value = GameState.Paused
     tickJob?.cancel()
     music.pause()
+    refresh()
   }
 
   fun resume() {
@@ -163,6 +198,7 @@ class GameViewModel(
     _state.value = GameState.Playing
     if (musicEnabled) music.start()
     startTick()
+    refresh()
   }
 
   // R9: input routes only while playing.
@@ -171,7 +207,7 @@ class GameViewModel(
       game.move(dx)
       if (sfxEnabled) sound.move()
     }
-    bump()
+    refresh()
   }
 
   fun rotate() {
@@ -179,12 +215,12 @@ class GameViewModel(
       game.rotate()
       if (sfxEnabled) sound.rotate()
     }
-    bump()
+    refresh()
   }
 
   fun softDrop() {
     if (_state.value == GameState.Playing) game.softDrop()
-    bump()
+    refresh()
   }
 
   fun hardDrop() {
@@ -195,6 +231,6 @@ class GameViewModel(
       game.hardDrop()
       onPieceLocked(pieceBefore, linesBefore, levelBefore) // spawns the next piece
     }
-    bump()
+    refresh()
   }
 }

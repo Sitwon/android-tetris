@@ -3,6 +3,8 @@ package is_.mend.ben.tetris.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,22 +24,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.composed
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.gestures.detectDragGestures
 import is_.mend.ben.tetris.GameState
+import is_.mend.ben.tetris.GameUiState
 import is_.mend.ben.tetris.GameViewModel
-import is_.mend.ben.tetris.PieceType
 
 // Classic NES-ish palette, one color per piece (index = type ordinal + 1).
 private val CELL_COLORS =
@@ -52,146 +53,68 @@ private val CELL_COLORS =
     Color(0xFFEE9922), // L — orange
   )
 
-// R17: HUD with score / level / lines, plus the pause button. Reads `version` so it recomposes with the game.
+// R17: HUD with score / level / lines, plus the pause button. Renders from the uiState snapshot.
 @Composable
-fun Hud(viewModel: GameViewModel, modifier: Modifier = Modifier) {
-  viewModel.version
+fun Hud(viewModel: GameViewModel, ui: GameUiState, modifier: Modifier = Modifier) {
   Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-    Text(text = "Score ${viewModel.game.score}", style = MaterialTheme.typography.titleMedium)
-    Text(text = "Level ${viewModel.game.level}", style = MaterialTheme.typography.titleMedium)
-    Text(text = "Lines ${viewModel.game.lines}", style = MaterialTheme.typography.titleMedium)
+    Text(text = "Score ${ui.score}", style = MaterialTheme.typography.titleMedium)
+    Text(text = "Level ${ui.level}", style = MaterialTheme.typography.titleMedium)
+    Text(text = "Lines ${ui.lines}", style = MaterialTheme.typography.titleMedium)
     ControlButton("⏸", "Pause") { viewModel.pause() }
   }
 }
 
 // N2: the whole board is one Canvas draw — grid, locked cells, ghost, falling piece.
+// Reads only the immutable snapshot; every uiState emission invalidates the draw.
 @Composable
-fun BoardCanvas(viewModel: GameViewModel, modifier: Modifier = Modifier) {
-  viewModel.version
-  val game = viewModel.game
+fun BoardCanvas(ui: GameUiState, modifier: Modifier = Modifier) {
   Canvas(modifier) {
-    val cellW = size.width / game.board.width
-    val cellH = size.height / game.board.height
-    val cell = minOf(cellW, cellH)
-    val boardW = cell * game.board.width
-    val boardH = cell * game.board.height
+    val cell = minOf(size.width / 10, size.height / 20)
+    val boardW = cell * 10
+    val boardH = cell * 20
     val left = (size.width - boardW) / 2
     val top = (size.height - boardH) / 2
 
-    drawRect(color = Color(0xFF101010), topLeft = Offset(left, top), size = androidx.compose.ui.geometry.Size(boardW, boardH))
+    drawRect(color = Color(0xFF101010), topLeft = Offset(left, top), size = Size(boardW, boardH))
 
-    // grid lines
-    for (c in 0..game.board.width) {
+    for (c in 0..10) {
       drawLine(Color(0xFF2A2A2A), Offset(left + c * cell, top), Offset(left + c * cell, top + boardH))
     }
-    for (r in 0..game.board.height) {
+    for (r in 0..20) {
       drawLine(Color(0xFF2A2A2A), Offset(left, top + r * cell), Offset(left + boardW, top + r * cell))
     }
 
-    // locked cells
-    for (i in game.board.cells.indices) {
-      if (game.board.cells[i] == 0) continue
-      val cx = i % game.board.width
-      val cy = i / game.board.width
+    for (i in ui.board.indices) {
+      if (ui.board[i] == 0) continue
       drawRect(
-        color = CELL_COLORS[game.board.cells[i]],
-        topLeft = Offset(left + cx * cell + 1, top + cy * cell + 1),
-        size = androidx.compose.ui.geometry.Size(cell - 2, cell - 2),
+        color = CELL_COLORS[ui.board[i]],
+        topLeft = Offset(left + (i % 10) * cell + 1, top + (i / 10) * cell + 1),
+        size = Size(cell - 2, cell - 2),
       )
     }
 
-    val ghost = game.ghost()
-    val piece = game.piece
-    if (piece != null) {
-      if (ghost != null && viewModel.ghostEnabled) { // R8: ghost shown only when enabled
-        for ((gx, gy) in ghost.cells) {
-          drawRect(
-            color = CELL_COLORS[ghost.type.ordinal + 1].copy(alpha = 0.25f),
-            topLeft = Offset(left + gx * cell + 2, top + gy * cell + 2),
-            size = androidx.compose.ui.geometry.Size(cell - 4, cell - 4),
-          )
-        }
-      }
-      for ((px, py) in piece.cells) {
+    // R8: ghost = dim copy at the lowest valid Y (null in the snapshot when disabled)
+    val pieceColor = ui.pieceType?.let { CELL_COLORS[it.ordinal + 1] }
+    if (pieceColor != null && ui.ghostCells != null) {
+      for ((gx, gy) in ui.ghostCells) {
         drawRect(
-          color = CELL_COLORS[piece.type.ordinal + 1],
+          color = pieceColor.copy(alpha = 0.25f),
+          topLeft = Offset(left + gx * cell + 2, top + gy * cell + 2),
+          size = Size(cell - 4, cell - 4),
+        )
+      }
+    }
+
+    if (pieceColor != null && ui.pieceCells != null) {
+      for ((px, py) in ui.pieceCells) {
+        drawRect(
+          color = pieceColor,
           topLeft = Offset(left + px * cell + 1, top + py * cell + 1),
-          size = androidx.compose.ui.geometry.Size(cell - 2, cell - 2),
+          size = Size(cell - 2, cell - 2),
         )
       }
     }
   }
-}
-
-@Composable
-fun GameScreen(viewModel: GameViewModel, modifier: Modifier = Modifier) {
-  val state by viewModel.state.collectAsState()
-  Column(modifier.fillMaxSize().padding(8.dp)) {
-    Hud(viewModel, Modifier.fillMaxWidth().padding(vertical = 8.dp))
-    Box(
-      Modifier
-        .fillMaxWidth()
-        .weight(1f)
-        .aspectRatio(1f / 2f),
-    ) {
-      BoardCanvas(
-        viewModel,
-        Modifier
-          .fillMaxSize()
-          .testTag("board")
-          .gestures(viewModel),
-      )
-      if (state == GameState.Paused) PausedOverlay(viewModel)
-      if (state == GameState.GameOver) GameOverDialog(viewModel)
-    }
-    Controls(viewModel, Modifier.fillMaxWidth())
-  }
-}
-
-// R11: paused board shows an overlay with resume + settings; R15: game over shows a dialog.
-@Composable
-private fun PausedOverlay(viewModel: GameViewModel) {
-  Box(
-    Modifier.fillMaxSize().background(Color(0x99000000)),
-    contentAlignment = Alignment.Center,
-  ) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-      Text(text = "Paused", color = Color.White, style = MaterialTheme.typography.headlineMedium)
-      Spacer(Modifier.height(16.dp))
-      ControlButton("▶", "Resume") { viewModel.resume() }
-      Spacer(Modifier.height(24.dp))
-      Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        MenuToggle("Ghost", viewModel.ghostEnabled) { viewModel.setGhostEnabled(it) }
-        MenuToggle("SFX", viewModel.sfxEnabled) { viewModel.setSfxEnabled(it) }
-      }
-      Spacer(Modifier.height(12.dp))
-      Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        MenuToggle("Music", viewModel.musicEnabled) { viewModel.setMusicEnabled(it) }
-        MenuToggle("7-bag", viewModel.bagEnabled) { viewModel.setBagEnabled(it) }
-      }
-    }
-  }
-}
-
-@Composable
-private fun MenuToggle(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-  Row(verticalAlignment = Alignment.CenterVertically) {
-    Text(text = label, color = Color.White)
-    Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = Modifier.semantics { contentDescription = label })
-  }
-}
-
-// R15: the game-over dialog shows score + best; restart is explicit.
-@Composable
-private fun GameOverDialog(viewModel: GameViewModel) {
-  AlertDialog(
-    onDismissRequest = {},
-    title = { Text(text = "Game over") },
-    text = { Text(text = "Score ${viewModel.game.score} · Best ${viewModel.bestScore}") },
-    confirmButton = {
-      Button(onClick = { viewModel.newGame() }) { Text(text = "New game") }
-    },
-  )
 }
 
 // R10: gestures on the board area only — horizontal drag moves, slow downward drag soft-drops,
@@ -272,4 +195,75 @@ private fun ControlButton(label: String, description: String, onClick: () -> Uni
   ) {
     Text(text = label, style = MaterialTheme.typography.titleLarge)
   }
+}
+
+@Composable
+fun GameScreen(viewModel: GameViewModel, modifier: Modifier = Modifier) {
+  val ui by viewModel.uiState.collectAsState()
+  Column(modifier.fillMaxSize().padding(8.dp)) {
+    Hud(viewModel, ui, Modifier.fillMaxWidth().padding(vertical = 8.dp))
+    Box(
+      Modifier
+        .fillMaxWidth()
+        .weight(1f)
+        .aspectRatio(1f / 2f),
+    ) {
+      BoardCanvas(
+        ui,
+        Modifier
+          .fillMaxSize()
+          .testTag("board")
+          .gestures(viewModel),
+      )
+      if (ui.state == GameState.Paused) PausedOverlay(viewModel, ui)
+      if (ui.state == GameState.GameOver) GameOverDialog(viewModel, ui)
+    }
+    Controls(viewModel, Modifier.fillMaxWidth())
+  }
+}
+
+// R11: paused board shows an overlay with resume + settings; R15: game over shows a dialog.
+@Composable
+private fun PausedOverlay(viewModel: GameViewModel, ui: GameUiState) {
+  Box(
+    Modifier.fillMaxSize().background(Color(0x99000000)),
+    contentAlignment = Alignment.Center,
+  ) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+      Text(text = "Paused", color = Color.White, style = MaterialTheme.typography.headlineMedium)
+      Spacer(Modifier.height(16.dp))
+      ControlButton("▶", "Resume") { viewModel.resume() }
+      Spacer(Modifier.height(24.dp))
+      Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        MenuToggle("Ghost", ui.ghostEnabled) { viewModel.setGhostEnabled(it) }
+        MenuToggle("SFX", ui.sfxEnabled) { viewModel.setSfxEnabled(it) }
+      }
+      Spacer(Modifier.height(12.dp))
+      Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        MenuToggle("Music", ui.musicEnabled) { viewModel.setMusicEnabled(it) }
+        MenuToggle("7-bag", ui.bagEnabled) { viewModel.setBagEnabled(it) }
+      }
+    }
+  }
+}
+
+@Composable
+private fun MenuToggle(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+  Row(verticalAlignment = Alignment.CenterVertically) {
+    Text(text = label, color = Color.White)
+    Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = Modifier.semantics { contentDescription = label })
+  }
+}
+
+// R15: the game-over dialog shows score + best; restart is explicit.
+@Composable
+private fun GameOverDialog(viewModel: GameViewModel, ui: GameUiState) {
+  AlertDialog(
+    onDismissRequest = {},
+    title = { Text(text = "Game over") },
+    text = { Text(text = "Score ${ui.score} · Best ${viewModel.bestScore}") },
+    confirmButton = {
+      Button(onClick = { viewModel.newGame() }) { Text(text = "New game") }
+    },
+  )
 }
