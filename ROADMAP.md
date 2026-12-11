@@ -7,7 +7,7 @@ unless the user says otherwise. An item is done only when its tests pass and
 
 - [x] 1. Gradle scaffold: `:app` module, Compose template, minSdk 26 (N1),
        empty MainActivity. No game code — nothing to test yet.
-- [ ] 2. Red: initial test harness runs (`GameTest` exists and fails) → Green:
+- [x] 2. Red: initial test harness runs (`GameTest` exists and fails) → Green:
        empty `Game.kt` with board dimensions (R1, N3).
 - [ ] 3. Red: piece spawn test → Green: spawn of the 7 tetrominoes, centered
        at top; pure-random next piece (R1, R18).
