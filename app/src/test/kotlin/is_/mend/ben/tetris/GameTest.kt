@@ -146,8 +146,7 @@ class GameTest {
 
   // R4: completing a row clears it; rows above shift down.
   @Test
-  fun completingRowClearsIt() {
-    val game = seededGameWith(PieceType.I)
+  fun completingRowClearsIt() {    val game = seededGameWith(PieceType.I)
     // fill row 19 except column 9
     for (col in 0 until 9) game.board.cells[19 * 10 + col] = 1
     game.rotate() // I becomes vertical (col 6 relative to x=3)
@@ -254,6 +253,24 @@ class GameTest {
     assertEquals(500, tickInterval(2))
     assertEquals(80, tickInterval(12)) // floor
     assertEquals(tickInterval(1), Game().tickIntervalMs)
+  }
+
+  // R21: a clear reports which rows cleared (pre-shift) + an event count, for the flash animation.
+  @Test
+  fun clearReportsClearedRowsAndCount() {
+    val game = seededGameWith(PieceType.I)
+    for (col in 0 until 9) game.board.cells[19 * 10 + col] = 1
+    game.rotate()
+    repeat(3) { game.move(1) }
+    game.hardDrop()
+    assertEquals(listOf(19), game.lastClearedRows)
+    assertEquals(1, game.clearCount)
+    // a second clear bumps the counter and replaces the rows
+    for (col in 0 until 10) game.board.cells[19 * 10 + col] = 1 // full row again
+    game.spawn() // any piece; its lock triggers the clear check
+    game.hardDrop()
+    assertEquals(listOf(19), game.lastClearedRows)
+    assertEquals(2, game.clearCount)
   }
 
   // R5: line score = base × level (pure function pinned here).
