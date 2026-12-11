@@ -157,6 +157,43 @@ class GameTest {
     assertEquals(listOf(17 * 10 + 9, 18 * 10 + 9, 19 * 10 + 9), filled) // I cells shifted down 1
   }
 
+  // R5: hard drop falls to rest and locks immediately.
+  @Test
+  fun hardDropFallsAndLocks() {
+    val game = seededGameWith(PieceType.I)
+    game.hardDrop()
+    assertEquals(null, game.piece)
+    val filled = game.board.cells.withIndex().filter { it.value != 0 }.map { it.index }
+    assertEquals(listOf(19 * 10 + 3, 19 * 10 + 4, 19 * 10 + 5, 19 * 10 + 6), filled)
+  }
+
+  // R5: hard drop scores 2 per cell dropped.
+  @Test
+  fun hardDropScoresTwoPerCell() {
+    val game = seededGameWith(PieceType.I) // horizontal I: 19 rows to the floor
+    game.hardDrop()
+    assertEquals(38, game.score)
+  }
+
+  // R5: soft drop scores 1 per cell.
+  @Test
+  fun softDropScoresOnePerCell() {
+    val game = seededGameWith(PieceType.T)
+    repeat(5) { game.softDrop() }
+    assertEquals(5, game.score)
+  }
+
+  // R5: one cleared line scores 100 (level 1).
+  @Test
+  fun singleLineClearScores100() {
+    val game = seededGameWith(PieceType.I)
+    for (col in 0 until 9) game.board.cells[19 * 10 + col] = 1
+    game.rotate() // vertical I in column 9
+    repeat(3) { game.move(1) }
+    game.hardDrop() // 16 rows down (+32) and clears one line (+100)
+    assertEquals(132, game.score)
+  }
+
   // R3: rotation support — find a seed whose spawn sequence starts with the given types.
   private fun seedFor(vararg types: PieceType): Int {
     for (seed in 0 until 1000) {
