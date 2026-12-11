@@ -41,3 +41,7 @@ unless the user says otherwise. An item is done only when its tests pass and
 - [x] 17. SharedPreferences: best score (R15) + persisted toggles: ghost,
        SFX, music, 7-bag (R16).
 - [x] 18. Emulator end-to-end pass; fix what looks or sounds wrong.
+- [ ] 19. Red: engine `nextPiece` lookahead tests → Green: one-piece lookahead
+       in `Game` (R22). Then red: `GameUiState.nextPiece` test → Green:
+       ViewModel plumbing. Then red: HUD "Next" semantic test → Green: mini
+       next-piece box in the HUD (R22). Rebuild + reinstall release on phone.

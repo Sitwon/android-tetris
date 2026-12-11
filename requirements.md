@@ -32,6 +32,8 @@ Classic single-player Tetris. Each requirement is phrased to map to at least one
 - **R19**: The game auto-pauses whenever the app loses foreground visibility (Activity
   `ON_STOP` — home button, incoming call, notification shade, permission dialogs). Resuming
   is explicit; there is no auto-resume countdown.
+- **R22**: The HUD previews the next piece: the engine exposes the upcoming piece type one
+  spawn ahead (in both pure-random and 7-bag modes), and the HUD renders it beside the stats.
 
 ## 4. Persistence & UI
 
@@ -63,5 +65,5 @@ Classic single-player Tetris. Each requirement is phrased to map to at least one
 
 ## Out of scope
 
-Hold piece, next-piece queue, SRS rotation, line-clear animations, landscape/tablet layouts,
+Hold piece, SRS rotation, line-clear animations, landscape/tablet layouts,
 score history beyond best score.

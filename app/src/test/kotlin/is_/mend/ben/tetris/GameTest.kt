@@ -95,6 +95,44 @@ class GameTest {
     assertEquals(firstThree(), firstThree())
   }
 
+  // R22: after a spawn, the upcoming piece is already known (null before the first spawn).
+  @Test
+  fun nextPieceIsDealtOneSpawnAhead() {
+    val game = Game(Random(42))
+    assertEquals(null, game.nextPiece)
+    game.spawn()
+    assertNotNull(game.nextPiece)
+    assertTrue(game.nextPiece!! in PieceType.entries)
+  }
+
+  // R22: the previewed piece is exactly the one that spawns next.
+  @Test
+  fun nextPieceIsTheOneThatSpawnsNext() {
+    val game = Game(Random(9))
+    game.spawn()
+    repeat(20) {
+      val previewed = game.nextPiece!!
+      repeat(50) { game.tick() } // let the current piece lock at the floor
+      game.spawn()
+      assertEquals(previewed, game.piece!!.type)
+    }
+  }
+
+  // R22: 7-bag mode — the preview respects the bag (the first 7 dealt pieces stay distinct).
+  @Test
+  fun sevenBagPreviewStaysInBag() {
+    val game = Game(Random(7), useBag = true)
+    val seen = mutableSetOf<PieceType>()
+    game.spawn()
+    seen += game.piece!!.type
+    repeat(6) {
+      seen += game.nextPiece!!
+      repeat(50) { game.tick() } // lock the current piece
+      game.spawn()
+    }
+    assertEquals(PieceType.entries.toSet(), seen)
+  }
+
   // R2: tick() drops the piece one row.
   @Test
   fun tickDropsPieceOneRow() {
