@@ -1,18 +1,34 @@
 package is_.mend.ben.tetris
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import is_.mend.ben.tetris.ui.GameScreen
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.random.Random
 
 // R17: HUD shows score / level / lines at all times.
 @RunWith(AndroidJUnit4::class)
 class GameScreenTest {
   @get:Rule
   val composeRule = createComposeRule()
+
+  private lateinit var viewModel: GameViewModel
+
+  private fun setScreen(game: Game = Game(Random(seedFor(PieceType.T)))) {
+    viewModel = GameViewModel(game = game)
+    composeRule.setContent { GameScreen(viewModel) }
+  }
 
   @Test
   fun hudShowsScoreLevelLines() {
@@ -21,4 +37,66 @@ class GameScreenTest {
     composeRule.onNodeWithText("Level 1").assertExists()
     composeRule.onNodeWithText("Lines 0").assertExists()
   }
+
+  // R9: buttons route input while playing.
+  @Test
+  fun leftRightButtonsMovePiece() {
+    setScreen()
+    val x0 = viewModel.game.piece!!.x
+    composeRule.onNodeWithContentDescription("Move left").performClick()
+    assertEquals(x0 - 1, viewModel.game.piece!!.x)
+    composeRule.onNodeWithContentDescription("Move right").performClick()
+    assertEquals(x0, viewModel.game.piece!!.x)
+  }
+
+  // R9: hard-drop button locks the piece; a new one spawns.
+  @Test
+  fun hardDropButtonLocksAndSpawns() {
+    setScreen()
+    composeRule.onNodeWithContentDescription("Hard drop").performClick()
+    composeRule.awaitIdle()
+    assertTrue(viewModel.game.board.cells.any { it != 0 })
+    assertEquals(false, viewModel.game.piece == null)
+    assertTrue(viewModel.game.score > 0)
+  }
+
+  // R10: horizontal drag moves the piece.
+  @Test
+  fun horizontalDragMovesPiece() {
+    setScreen()
+    val x0 = viewModel.game.piece!!.x
+    composeRule.onNodeWithTag("board").performTouchInput { swipeRight() }
+    composeRule.awaitIdle()
+    assertEquals(x0 + 1, viewModel.game.piece!!.x)
+  }
+
+  // R10: tap rotates.
+  @Test
+  fun tapRotatesPiece() {
+    setScreen() // seeded T piece
+    composeRule.onNodeWithTag("board").performTouchInput { click(center) }
+    composeRule.awaitIdle()
+    assertEquals(1, viewModel.game.piece!!.rotation)
+  }
+
+  // R10: fast downward fling = hard drop.
+  @Test
+  fun fastFlingHardDrops() {
+    setScreen()
+    composeRule.onNodeWithTag("board").performTouchInput { swipeDown(durationMillis = 150) }
+    composeRule.awaitIdle()
+    assertTrue(viewModel.game.board.cells.any { it != 0 })
+    assertTrue(viewModel.game.score >= 2)
+  }
+
+  // R10: slow downward drag = soft drop.
+  @Test
+  fun slowDragSoftDrops() {
+    setScreen()
+    composeRule.onNodeWithTag("board").performTouchInput { swipeDown(durationMillis = 2000) }
+    composeRule.awaitIdle()
+    assertTrue(viewModel.game.score >= 5)
+    assertEquals(false, viewModel.game.piece == null) // still falling, not hard-dropped
+  }
+
 }
