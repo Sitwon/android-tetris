@@ -328,4 +328,22 @@ class GameViewModelTest {
     assertEquals(null, states.last().ghostCells)
     assertEquals(false, states.last().ghostEnabled)
   }
+
+  // R21: the render snapshot carries the cleared rows + event count for the flash animation.
+  @Test
+  fun uiStateCarriesClearEvent() = runTest {
+    val game = Game(Random(seedFor(PieceType.I)))
+    val viewModel = GameViewModel(scope = backgroundScope, game = game).play()
+    val states = mutableListOf<GameUiState>()
+    backgroundScope.launch { viewModel.uiState.collect { states += it } }
+    runCurrent()
+    for (col in 0 until 9) game.board.cells[19 * 10 + col] = 1
+    game.rotate()
+    repeat(3) { game.move(1) }
+    viewModel.hardDrop()
+    runCurrent()
+    val latest = states.last()
+    assertEquals(listOf(19), latest.clearedRows)
+    assertEquals(1, latest.clearFx)
+  }
 }
