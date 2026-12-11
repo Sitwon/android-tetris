@@ -1,8 +1,39 @@
 package is_.mend.ben.tetris
 
+import kotlin.random.Random
+
 // R1: 10x20 board. N3: pure Kotlin — no Android imports.
-class Game {
+class Game(private val random: Random = Random.Default) {
   val board = Board(width = 10, height = 20)
+
+  var piece: Piece? = null
+    private set
+
+  fun spawn() {
+    val type = PieceType.entries[random.nextInt(PieceType.entries.size)]
+    piece = Piece(type, x = 0, y = 0)
+  }
 }
 
 class Board(val width: Int, val height: Int)
+
+enum class PieceType {
+  I, O, T, S, Z, J, L;
+
+  // R1: canonical spawn-state shapes, (col, row) offsets.
+  val spawnShape: List<Pair<Int, Int>>
+    get() = when (this) {
+      I -> listOf(0 to 0, 1 to 0, 2 to 0, 3 to 0)
+      O -> listOf(0 to 0, 1 to 0, 0 to 1, 1 to 1)
+      T -> listOf(0 to 0, 1 to 0, 2 to 0, 1 to 1)
+      S -> listOf(1 to 0, 2 to 0, 0 to 1, 1 to 1)
+      Z -> listOf(0 to 0, 1 to 0, 1 to 1, 2 to 1)
+      J -> listOf(0 to 0, 1 to 0, 2 to 0, 0 to 1)
+      L -> listOf(0 to 0, 1 to 0, 2 to 0, 2 to 1)
+    }
+}
+
+data class Piece(val type: PieceType, val x: Int, val y: Int) {
+  val cells: List<Pair<Int, Int>>
+    get() = type.spawnShape.map { (x + it.first) to (y + it.second) }
+}
