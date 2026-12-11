@@ -116,6 +116,20 @@ class GameTest {
     assertEquals(PieceType.O.ordinal + 1, game.board.cells[19 * 10 + 4])
   }
 
+  // R2: a falling piece stops on top of locked cells — the stack below stays intact.
+  @Test
+  fun pieceStopsOnStack() {
+    val game = seededGameWith(PieceType.O)
+    repeat(50) { game.tick() } // O locks at the floor
+    game.spawn()
+    repeat(50) { game.tick() } // next piece falls until it locks on the stack
+    val filled = game.board.cells.withIndex().filter { it.value != 0 }
+    assertEquals(8, filled.size) // 4 stack cells + 4 piece cells, no overlap
+    val lower = filled.filter { it.index / 10 >= 18 }.map { it.index }
+    assertEquals(listOf(18 * 10 + 4, 18 * 10 + 5, 19 * 10 + 4, 19 * 10 + 5), lower.sorted())
+    assertEquals(4, filled.count { it.index / 10 < 18 }) // piece rests entirely above row 18
+  }
+
   // R3: rotation support — find a seeded game whose first spawn is the given type.
   private fun seededGameWith(type: PieceType): Game {
     for (seed in 0 until 1000) {
