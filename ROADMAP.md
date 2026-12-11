@@ -40,4 +40,4 @@ unless the user says otherwise. An item is done only when its tests pass and
        rises with level (R13).
 - [x] 17. SharedPreferences: best score (R15) + persisted toggles: ghost,
        SFX, music, 7-bag (R16).
-- [ ] 18. Emulator end-to-end pass; fix what looks or sounds wrong.
+- [x] 18. Emulator end-to-end pass; fix what looks or sounds wrong.
