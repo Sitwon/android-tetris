@@ -1,5 +1,7 @@
 package is_.mend.ben.tetris.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,8 +28,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -72,6 +76,11 @@ fun Hud(viewModel: GameViewModel, ui: GameUiState, modifier: Modifier = Modifier
 // Reads only the immutable snapshot; every uiState emission invalidates the draw.
 @Composable
 fun BoardCanvas(ui: GameUiState, modifier: Modifier = Modifier) {
+  // R21: flash + fade the cleared rows on each clear event.
+  val flash = remember(ui.clearFx) { Animatable(if (ui.clearedRows.isEmpty()) 0f else 1f) }
+  LaunchedEffect(ui.clearFx) {
+    if (ui.clearedRows.isNotEmpty()) flash.animateTo(0f, tween(durationMillis = 180))
+  }
   Canvas(modifier) {
     val cell = minOf(size.width / 10, size.height / 20)
     val boardW = cell * 10
@@ -95,6 +104,17 @@ fun BoardCanvas(ui: GameUiState, modifier: Modifier = Modifier) {
         topLeft = Offset(left + (i % 10) * cell + 1, top + (i / 10) * cell + 1),
         size = Size(cell - 2, cell - 2),
       )
+    }
+
+    // R21: white flash over the rows that just cleared, fading out
+    if (flash.value > 0f) {
+      for (row in ui.clearedRows) {
+        drawRect(
+          color = Color.White.copy(alpha = 0.85f * flash.value),
+          topLeft = Offset(left, top + row * cell),
+          size = Size(boardW, cell),
+        )
+      }
     }
 
     // R8: ghost = dim copy at the lowest valid Y (null in the snapshot when disabled)

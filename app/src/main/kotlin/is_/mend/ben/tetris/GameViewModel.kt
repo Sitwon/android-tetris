@@ -21,6 +21,8 @@ data class GameUiState(
   val pieceCells: List<Pair<Int, Int>>?,
   val ghostCells: List<Pair<Int, Int>>?,
   val pieceType: PieceType?,
+  val clearedRows: List<Int>,
+  val clearFx: Int,
   val score: Int,
   val level: Int,
   val lines: Int,
@@ -56,6 +58,8 @@ class GameViewModel(
     pieceCells = game.piece?.cells,
     ghostCells = if (ghostEnabled) game.ghost()?.cells else null, // R8: ghost only when enabled
     pieceType = game.piece?.type,
+    clearedRows = game.lastClearedRows,
+    clearFx = game.clearCount,
     score = game.score,
     level = game.level,
     lines = game.lines,

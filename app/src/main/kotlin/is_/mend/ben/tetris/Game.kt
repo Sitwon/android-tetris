@@ -97,26 +97,37 @@ class Game(private val random: Random = Random.Default, val useBag: Boolean = fa
     return current.copy(y = y)
   }
 
+  // R21: the most recent clear's row indices (pre-shift) and a monotonic event count, for the UI flash.
+  var lastClearedRows: List<Int> = emptyList()
+    private set
+
+  var clearCount = 0
+    private set
+
   private fun lock(p: Piece) {
     for ((cx, cy) in p.cells) board.cells[cy * board.width + cx] = p.type.ordinal + 1
     piece = null
     val cleared = clearLines()
+    if (cleared.isNotEmpty()) {
+      lastClearedRows = cleared
+      clearCount++
+    }
     // R5: pay with the level as it was at lock time, before this clear's lines raise it.
-    score += lineScore(cleared, level)
-    lines += cleared
+    score += lineScore(cleared.size, level)
+    lines += cleared.size
     level = 1 + lines / 10
   }
 
-  // R4: full rows clear; rows above shift down. Returns the number of cleared rows.
-  private fun clearLines(): Int {
+  // R4: full rows clear; rows above shift down. Returns the cleared row indices (pre-shift).
+  private fun clearLines(): List<Int> {
     val w = board.width
     val h = board.height
     var dst = h - 1
-    var cleared = 0
+    val cleared = mutableListOf<Int>()
     for (src in h - 1 downTo 0) {
       val full = (0 until w).all { board.cells[src * w + it] != 0 }
       if (full) {
-        cleared++
+        cleared.add(src)
         continue
       }
       if (dst != src) System.arraycopy(board.cells, src * w, board.cells, dst * w, w)
