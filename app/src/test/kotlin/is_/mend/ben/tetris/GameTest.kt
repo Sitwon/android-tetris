@@ -267,7 +267,7 @@ class GameTest {
   // R7: spawning into locked cells ends the game.
   @Test
   fun spawnOverlapEndsGame() {
-    val game = seededGameWith(PieceType.O)
+    val game = Game(Random(seedFor(PieceType.O))) // first spawn will be an O
     for (row in 0..1) for (col in 4..5) game.board.cells[row * 10 + col] = 1 // O's spawn area
     game.spawn()
     assertTrue(game.isOver)
@@ -277,7 +277,7 @@ class GameTest {
   // R7: after game over nothing moves.
   @Test
   fun nothingMovesAfterGameOver() {
-    val game = seededGameWith(PieceType.O)
+    val game = Game(Random(seedFor(PieceType.O)))
     for (row in 0..1) for (col in 4..5) game.board.cells[row * 10 + col] = 1
     game.spawn()
     val before = game.board.cells.toList()

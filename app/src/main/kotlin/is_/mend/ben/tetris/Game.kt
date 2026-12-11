@@ -12,6 +12,10 @@ class Game(private val random: Random = Random.Default, useBag: Boolean = false)
   var piece: Piece? = null
     private set
 
+  // R7: game over when a new piece spawns overlapping locked cells.
+  var isOver = false
+    private set
+
   // R5: score. Line clears 100/300/500/800 × level; soft drop 1/row; hard drop 2/row.
   var score = 0
     private set
@@ -27,6 +31,7 @@ class Game(private val random: Random = Random.Default, useBag: Boolean = false)
     get() = tickInterval(level)
 
   fun spawn() {
+    if (isOver) return
     val type = if (useBag) {
       if (bag.isEmpty()) bag.addAll(PieceType.entries.shuffled(random))
       bag.removeFirst()
@@ -34,7 +39,12 @@ class Game(private val random: Random = Random.Default, useBag: Boolean = false)
       PieceType.entries[random.nextInt(PieceType.entries.size)]
     }
     val width = type.spawnShape.maxOf { it.first } - type.spawnShape.minOf { it.first } + 1
-    piece = Piece(type, x = (board.width - width) / 2, y = 0)
+    val candidate = Piece(type, x = (board.width - width) / 2, y = 0)
+    if (!candidate.fits(board)) {
+      isOver = true
+      return
+    }
+    piece = candidate
   }
 
   // R2: gravity — one row per tick, stopped by collision. R4: blocked piece locks into the grid.
