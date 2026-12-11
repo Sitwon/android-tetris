@@ -5,8 +5,8 @@
     android:viewportHeight="108">
     <!-- Compact interlocking stack: T (top), S (right), L (base) -->
     <group
-        android:scaleX="0.55"
-        android:scaleY="0.55"
+        android:scaleX="0.75"
+        android:scaleY="0.75"
         android:pivotX="54"
         android:pivotY="54">
         <!-- T piece (purple) -->
