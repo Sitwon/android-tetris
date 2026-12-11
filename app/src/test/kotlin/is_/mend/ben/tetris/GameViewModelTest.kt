@@ -323,6 +323,15 @@ class GameViewModelTest {
     assertEquals(GameState.Playing, latest.state)
   }
 
+  // R22: the render snapshot carries the upcoming piece for the HUD preview.
+  @Test
+  fun uiStateCarriesNextPiece() = runTest {
+    val viewModel = GameViewModel(scope = backgroundScope).play()
+    assertEquals(viewModel.game.nextPiece, viewModel.uiState.value.nextPiece)
+    viewModel.hardDrop() // locks and spawns the next piece
+    assertEquals(viewModel.game.nextPiece, viewModel.uiState.value.nextPiece)
+  }
+
   // R8: the ghost toggle is visible in the render snapshot.
   @Test
   fun uiStateReflectsGhostToggle() = runTest {
