@@ -113,6 +113,7 @@ class GameTest {
     repeat(20) {
       val previewed = game.nextPiece!!
       repeat(50) { game.tick() } // let the current piece lock at the floor
+      game.board.cells.fill(0) // keep the board clear: the stack must not block the spawn area
       game.spawn()
       assertEquals(previewed, game.piece!!.type)
     }
@@ -128,6 +129,7 @@ class GameTest {
     repeat(6) {
       seen += game.nextPiece!!
       repeat(50) { game.tick() } // lock the current piece
+      game.board.cells.fill(0) // keep the spawn area clear
       game.spawn()
     }
     assertEquals(PieceType.entries.toSet(), seen)

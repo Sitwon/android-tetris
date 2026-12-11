@@ -8,6 +8,12 @@ class Game(private val random: Random = Random.Default, val useBag: Boolean = fa
 
   private val bag = ArrayDeque<PieceType>()
 
+  // R22: the piece dealt after the current one, for the HUD preview.
+  private var upcoming: PieceType? = null
+
+  val nextPiece: PieceType?
+    get() = upcoming
+
   var piece: Piece? = null
     private set
 
@@ -31,12 +37,7 @@ class Game(private val random: Random = Random.Default, val useBag: Boolean = fa
 
   fun spawn() {
     if (isOver) return
-    val type = if (useBag) {
-      if (bag.isEmpty()) bag.addAll(PieceType.entries.shuffled(random))
-      bag.removeFirst()
-    } else {
-      PieceType.entries[random.nextInt(PieceType.entries.size)]
-    }
+    val type = upcoming ?: deal()
     val width = type.spawnShape.maxOf { it.first } - type.spawnShape.minOf { it.first } + 1
     val candidate = Piece(type, x = (board.width - width) / 2, y = 0)
     if (!candidate.fits(board)) {
@@ -44,7 +45,16 @@ class Game(private val random: Random = Random.Default, val useBag: Boolean = fa
       return
     }
     piece = candidate
+    upcoming = deal()
   }
+
+  private fun deal(): PieceType =
+    if (useBag) {
+      if (bag.isEmpty()) bag.addAll(PieceType.entries.shuffled(random))
+      bag.removeFirst()
+    } else {
+      PieceType.entries[random.nextInt(PieceType.entries.size)]
+    }
 
   // R2: gravity — one row per tick, stopped by collision. R4: blocked piece locks into the grid.
   fun tick() {
