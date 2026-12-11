@@ -1,5 +1,6 @@
 package is_.mend.ben.tetris
 
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -279,5 +280,35 @@ class GameViewModelTest {
     assertEquals(false, viewModel.game.isOver)
     assertTrue(viewModel.game.board.cells.all { it == 0 })
     assertEquals(false, viewModel.game.piece == null)
+  }
+
+  // The UI renders from uiState; mutations emit a fresh immutable snapshot.
+  @Test
+  fun uiStateReflectsHardDrop() = runTest {
+    val viewModel = GameViewModel(scope = backgroundScope)
+    val states = mutableListOf<GameUiState>()
+    backgroundScope.launch { viewModel.uiState.collect { states += it } }
+    runCurrent()
+    viewModel.hardDrop()
+    runCurrent()
+    val latest = states.last()
+    assertTrue(latest.board.any { it != 0 }) // locked cells
+    assertTrue(latest.pieceCells != null) // next piece falling
+    assertTrue(latest.ghostCells != null)
+    assertTrue(latest.score > 0)
+    assertEquals(GameState.Playing, latest.state)
+  }
+
+  // R8: the ghost toggle is visible in the render snapshot.
+  @Test
+  fun uiStateReflectsGhostToggle() = runTest {
+    val viewModel = GameViewModel(scope = backgroundScope)
+    val states = mutableListOf<GameUiState>()
+    backgroundScope.launch { viewModel.uiState.collect { states += it } }
+    runCurrent()
+    viewModel.setGhostEnabled(false)
+    runCurrent()
+    assertEquals(null, states.last().ghostCells)
+    assertEquals(false, states.last().ghostEnabled)
   }
 }
