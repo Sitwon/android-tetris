@@ -46,10 +46,16 @@ class GameViewModel(scope: CoroutineScope? = null) : ViewModel() {
       while (_state.value == GameState.Playing) {
         delay(game.tickIntervalMs.toLong())
         game.tick()
+        spawnAfterLock()
         bump()
         if (game.isOver) _state.value = GameState.GameOver
       }
     }
+  }
+
+  // R7: after a lock the next piece spawns immediately (game-over spawn overlap still applies).
+  private fun spawnAfterLock() {
+    if (!game.isOver && game.piece == null) game.spawn()
   }
 
   // R11 + R19: pausing stops the loop; only an explicit resume() restarts it.
@@ -83,6 +89,7 @@ class GameViewModel(scope: CoroutineScope? = null) : ViewModel() {
 
   fun hardDrop() {
     if (_state.value == GameState.Playing) game.hardDrop()
+    spawnAfterLock()
     bump()
   }
 }
