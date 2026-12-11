@@ -11,7 +11,8 @@ class Game(private val random: Random = Random.Default) {
 
   fun spawn() {
     val type = PieceType.entries[random.nextInt(PieceType.entries.size)]
-    piece = Piece(type, x = 0, y = 0)
+    val width = type.spawnShape.maxOf { it.first } - type.spawnShape.minOf { it.first } + 1
+    piece = Piece(type, x = (board.width - width) / 2, y = 0)
   }
 }
 
