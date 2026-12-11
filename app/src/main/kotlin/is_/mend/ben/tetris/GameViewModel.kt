@@ -129,8 +129,8 @@ class GameViewModel(
     bagEnabled = loadedPrefs.bag
     bestScore = loadedPrefs.bestScore
     game.spawn()
-    if (musicEnabled) music.start()
-    startTick()
+    // R20: launch paused — the overlay is the settings screen; resume() starts play + music.
+    _state.value = GameState.Paused
     refresh()
   }
 

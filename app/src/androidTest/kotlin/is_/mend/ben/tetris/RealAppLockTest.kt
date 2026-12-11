@@ -18,6 +18,8 @@ class RealAppLockTest {
   @Test
   fun appSurvivesPieceLock() {
     rule.waitForIdle()
+    rule.onNodeWithContentDescription("Resume").performClick() // R20: launches paused
+    rule.waitForIdle()
     rule.onNodeWithContentDescription("Hard drop").performClick()
     rule.waitForIdle()
     rule.waitForIdle()

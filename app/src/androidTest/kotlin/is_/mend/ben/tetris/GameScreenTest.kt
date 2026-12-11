@@ -26,7 +26,8 @@ class GameScreenTest {
   private lateinit var viewModel: GameViewModel
 
   private fun setScreen(game: Game = Game(Random(seedFor(PieceType.T)))) {
-    viewModel = GameViewModel(game = game)
+    // R20: the app launches paused; gameplay tests resume first.
+    viewModel = GameViewModel(game = game).also { it.resume() }
     composeRule.setContent { GameScreen(viewModel) }
   }
 

@@ -13,7 +13,7 @@ class GameViewModelTest {
   // R2: the tick loop drops the piece at the level's interval.
   @Test
   fun tickingAdvancesGame() = runTest {
-    val viewModel = GameViewModel(scope = backgroundScope)
+    val viewModel = GameViewModel(scope = backgroundScope).play()
     val y0 = viewModel.game.piece!!.y
     advanceTimeBy(600) // level 1 interval is 550 ms
     runCurrent()
@@ -23,7 +23,7 @@ class GameViewModelTest {
   // R11: pause stops the loop; resume continues with the exact prior state.
   @Test
   fun pauseStopsAndResumeContinues() = runTest {
-    val viewModel = GameViewModel(scope = backgroundScope)
+    val viewModel = GameViewModel(scope = backgroundScope).play()
     advanceTimeBy(600)
     runCurrent()
     assertEquals(1, viewModel.game.piece!!.y)
@@ -55,7 +55,7 @@ class GameViewModelTest {
 
   @Test
   fun inputsWorkWhilePlaying() = runTest {
-    val viewModel = GameViewModel(scope = backgroundScope)
+    val viewModel = GameViewModel(scope = backgroundScope).play()
     val x0 = viewModel.game.piece!!.x
     viewModel.move(-1)
     assertEquals(x0 - 1, viewModel.game.piece!!.x)
@@ -64,7 +64,7 @@ class GameViewModelTest {
   // R7 + R11: the loop notices game over and flips the state.
   @Test
   fun gameOverFlipsState() = runTest {
-    val viewModel = GameViewModel(scope = backgroundScope)
+    val viewModel = GameViewModel(scope = backgroundScope).play()
     for (row in 0..1) for (col in 3..6) viewModel.game.board.cells[row * 10 + col] = 1
     viewModel.game.spawn()
     assertTrue(viewModel.game.isOver)
@@ -76,7 +76,7 @@ class GameViewModelTest {
   // After a lock the driver spawns the next piece (R7); otherwise the game would freeze.
   @Test
   fun hardDropSpawnsNextPiece() = runTest {
-    val viewModel = GameViewModel(scope = backgroundScope)
+    val viewModel = GameViewModel(scope = backgroundScope).play()
     viewModel.hardDrop()
     assertTrue(viewModel.game.board.cells.any { it != 0 })
     assertEquals(GameState.Playing, viewModel.state.value)
@@ -97,7 +97,7 @@ class GameViewModelTest {
   @Test
   fun inputsRouteSounds() = runTest {
     val sound = FakeSoundSink()
-    val viewModel = GameViewModel(scope = backgroundScope, sound = sound)
+    val viewModel = GameViewModel(scope = backgroundScope, sound = sound).play()
     viewModel.move(-1)
     viewModel.rotate()
     assertTrue("move" in sound.played)
@@ -108,7 +108,7 @@ class GameViewModelTest {
   @Test
   fun lockRoutesSoundAndBuzz() = runTest {
     val sound = FakeSoundSink()
-    val viewModel = GameViewModel(scope = backgroundScope, sound = sound)
+    val viewModel = GameViewModel(scope = backgroundScope, sound = sound).play()
     viewModel.hardDrop()
     assertTrue("lock" in sound.played)
     assertTrue("buzz" in sound.played)
@@ -119,7 +119,7 @@ class GameViewModelTest {
   fun clearRoutesSoundAndBuzz() = runTest {
     val sound = FakeSoundSink()
     val game = Game(Random(seedFor(PieceType.I)))
-    val viewModel = GameViewModel(scope = backgroundScope, game = game, sound = sound)
+    val viewModel = GameViewModel(scope = backgroundScope, game = game, sound = sound).play()
     for (row in 16..19) for (col in 0 until 9) game.board.cells[row * 10 + col] = 1
     game.rotate()
     repeat(3) { game.move(1) }
@@ -133,7 +133,7 @@ class GameViewModelTest {
   @Test
   fun gameOverRoutesSound() = runTest {
     val sound = FakeSoundSink()
-    val viewModel = GameViewModel(scope = backgroundScope, sound = sound)
+    val viewModel = GameViewModel(scope = backgroundScope, sound = sound).play()
     for (row in 0..1) for (col in 3..6) viewModel.game.board.cells[row * 10 + col] = 1
     viewModel.game.spawn()
     advanceTimeBy(1000)
@@ -145,7 +145,7 @@ class GameViewModelTest {
   @Test
   fun sfxToggleSilencesRouting() = runTest {
     val sound = FakeSoundSink()
-    val viewModel = GameViewModel(scope = backgroundScope, sound = sound)
+    val viewModel = GameViewModel(scope = backgroundScope, sound = sound).play()
     viewModel.setSfxEnabled(false)
     viewModel.move(-1)
     assertEquals(emptyList<String>(), sound.played)
@@ -159,19 +159,19 @@ class GameViewModelTest {
     override fun setRate(rate: Float) { rates += rate }
   }
 
-  // R13: music starts when the game starts.
+  // R13 + R20: music starts when play starts (the app launches paused).
   @Test
   fun musicStartsWithTheGame() = runTest {
     val music = FakeMusicSink()
-    GameViewModel(scope = backgroundScope, music = music)
+    GameViewModel(scope = backgroundScope, music = music).play()
     assertTrue("start" in music.calls)
   }
 
-  // R13: music pauses with the game and restarts on resume.
+  // R13 + R20: music pauses with the game and restarts on resume.
   @Test
   fun musicPausesWithGameAndResumes() = runTest {
     val music = FakeMusicSink()
-    val viewModel = GameViewModel(scope = backgroundScope, music = music)
+    val viewModel = GameViewModel(scope = backgroundScope, music = music).play()
     viewModel.pause()
     viewModel.resume()
     assertTrue("pause" in music.calls)
@@ -182,7 +182,7 @@ class GameViewModelTest {
   @Test
   fun gameOverPausesMusic() = runTest {
     val music = FakeMusicSink()
-    val viewModel = GameViewModel(scope = backgroundScope, music = music)
+    val viewModel = GameViewModel(scope = backgroundScope, music = music).play()
     for (row in 0..1) for (col in 3..6) viewModel.game.board.cells[row * 10 + col] = 1
     viewModel.game.spawn()
     advanceTimeBy(1000)
@@ -195,7 +195,7 @@ class GameViewModelTest {
   fun levelUpRaisesMusicRate() = runTest {
     val music = FakeMusicSink()
     val game = Game(Random(seedFor(PieceType.I, PieceType.I, PieceType.O)))
-    val viewModel = GameViewModel(scope = backgroundScope, game = game, music = music)
+    val viewModel = GameViewModel(scope = backgroundScope, game = game, music = music).play()
     clearFourLinesWithI(game) // the init-spawned I
     viewModel.game.spawn() // I
     clearFourLinesWithI(game)
@@ -210,7 +210,7 @@ class GameViewModelTest {
   @Test
   fun musicToggleControlsRouting() = runTest {
     val music = FakeMusicSink()
-    val viewModel = GameViewModel(scope = backgroundScope, music = music)
+    val viewModel = GameViewModel(scope = backgroundScope, music = music).play()
     viewModel.setMusicEnabled(false)
     assertTrue("pause" in music.calls)
     viewModel.setMusicEnabled(true)
@@ -230,12 +230,15 @@ class GameViewModelTest {
     assertTrue("start" in music.calls)
   }
 
+  // Most tests start play immediately; the app itself launches paused (R20).
+  private fun GameViewModel.play(): GameViewModel = apply { resume() }
+
   private class FakePrefsStore(var state: PrefsState = PrefsState()) : PrefsStore {
     override fun load() = state
     override fun save(state: PrefsState) { this.state = state }
   }
 
-  // R16: toggles and best score load from prefs.
+  // R16: toggles and best score load from prefs; music respects the pref on resume.
   @Test
   fun loadedPrefsApply() = runTest {
     val music = FakeMusicSink()
@@ -246,6 +249,7 @@ class GameViewModelTest {
     assertEquals(false, viewModel.ghostEnabled)
     assertEquals(true, viewModel.bagEnabled)
     assertEquals(5, viewModel.bestScore)
+    viewModel.resume()
     assertTrue("start" !in music.calls) // music off in prefs stays off
   }
 
@@ -268,7 +272,7 @@ class GameViewModelTest {
   @Test
   fun bestScoreSavedOnGameOver() = runTest {
     val store = FakePrefsStore()
-    val viewModel = GameViewModel(scope = backgroundScope, prefs = store)
+    val viewModel = GameViewModel(scope = backgroundScope, prefs = store).play()
     viewModel.hardDrop() // earn some points
     val score = viewModel.game.score
     assertTrue(score > 0)
@@ -284,7 +288,7 @@ class GameViewModelTest {
   @Test
   fun newGameResetsAndAppliesBag() = runTest {
     val store = FakePrefsStore(PrefsState(bag = true))
-    val viewModel = GameViewModel(scope = backgroundScope, prefs = store)
+    val viewModel = GameViewModel(scope = backgroundScope, prefs = store).play()
     viewModel.hardDrop() // put something on the board
     viewModel.newGame()
     assertEquals(GameState.Playing, viewModel.state.value)
@@ -298,7 +302,7 @@ class GameViewModelTest {
   // The UI renders from uiState; mutations emit a fresh immutable snapshot.
   @Test
   fun uiStateReflectsHardDrop() = runTest {
-    val viewModel = GameViewModel(scope = backgroundScope)
+    val viewModel = GameViewModel(scope = backgroundScope).play()
     val states = mutableListOf<GameUiState>()
     backgroundScope.launch { viewModel.uiState.collect { states += it } }
     runCurrent()

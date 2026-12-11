@@ -10,11 +10,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -187,11 +191,12 @@ fun Controls(viewModel: GameViewModel, modifier: Modifier = Modifier) {
 private fun ControlButton(label: String, description: String, onClick: () -> Unit) {
   Box(
     modifier = Modifier
+      .sizeIn(minWidth = 56.dp, minHeight = 56.dp)
       .clip(CircleShape)
       .background(MaterialTheme.colorScheme.surfaceVariant)
       .clickable(onClick = onClick)
       .semantics { contentDescription = description }
-      .padding(horizontal = 16.dp, vertical = 12.dp),
+      .padding(horizontal = 20.dp, vertical = 14.dp),
   ) {
     Text(text = label, style = MaterialTheme.typography.titleLarge)
   }
@@ -200,7 +205,12 @@ private fun ControlButton(label: String, description: String, onClick: () -> Uni
 @Composable
 fun GameScreen(viewModel: GameViewModel, modifier: Modifier = Modifier) {
   val ui by viewModel.uiState.collectAsState()
-  Column(modifier.fillMaxSize().padding(8.dp)) {
+  Column(
+    modifier
+      .fillMaxSize()
+      .windowInsetsPadding(WindowInsets.safeDrawing) // keep OS bars/cutouts off functional areas
+      .padding(8.dp),
+  ) {
     Hud(viewModel, ui, Modifier.fillMaxWidth().padding(vertical = 8.dp))
     Box(
       Modifier
