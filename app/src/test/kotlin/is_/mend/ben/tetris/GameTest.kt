@@ -135,6 +135,27 @@ class GameTest {
     assertEquals(PieceType.entries.toSet(), seen)
   }
 
+  // R18: under 7-bag the engine never deals three identical pieces in a row (max run is 2,
+  // at a bag boundary). Characterization test over many seeds — pins the documented invariant.
+  @Test
+  fun sevenBagNeverDealsThreeIdenticalInARow() {
+    for (seed in 0 until 100) {
+      val game = Game(Random(seed), useBag = true)
+      game.spawn()
+      var run = 1
+      var last = game.piece!!.type
+      repeat(300) {
+        repeat(50) { game.tick() } // lock the current piece
+        game.board.cells.fill(0) // keep the spawn area clear
+        game.spawn()
+        val type = game.piece!!.type
+        run = if (type == last) run + 1 else 1
+        assertTrue("seed $seed: $type dealt $run times in a row", run <= 2)
+        last = type
+      }
+    }
+  }
+
   // R2: tick() drops the piece one row.
   @Test
   fun tickDropsPieceOneRow() {

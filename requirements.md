@@ -27,8 +27,12 @@ Classic single-player Tetris. Each requirement is phrased to map to at least one
 - **R13**: BGM is a code-synthesized square-wave Korobeiniki loop with its own toggle; it pauses
   with the game, and playback rate rises slightly with level.
 - **R14**: Short haptic buzz on piece lock and line clear.
-- **R18**: Next piece is drawn purely at random by default; a 7-bag option can be enabled
-  before starting a new game. Both modes take an injectable seed/sequence for tests.
+- **R18**: 7-bag is the default on fresh installs; pure random is available via the 7-bag
+  toggle (taking effect from the next new game). Both modes take an injectable seed/sequence
+  for tests. Under 7-bag the engine never deals three identical pieces consecutively (the
+  maximum run is two, at a bag boundary). While a game is in progress, the 7-bag toggle is
+  locked to that game's effective mode; changing the mode requires starting a new game, and
+  every path to a new game first presents a settings screen with an explicit Start.
 - **R19**: The game auto-pauses whenever the app loses foreground visibility (Activity
   `ON_STOP` — home button, incoming call, notification shade, permission dialogs). Resuming
   is explicit; there is no auto-resume countdown.
