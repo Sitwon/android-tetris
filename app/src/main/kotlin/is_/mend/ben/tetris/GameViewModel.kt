@@ -206,6 +206,15 @@ class GameViewModel(
     refresh()
   }
 
+  // R18: discard the run into the pre-game settings state — paused, unspawned, mode selectable.
+  fun configureNewGame() {
+    tickJob?.cancel()
+    game = Game(useBag = bagEnabled)
+    _state.value = GameState.Paused
+    music.pause()
+    refresh()
+  }
+
   fun resume() {
     if (_state.value != GameState.Paused) return
     _state.value = GameState.Playing
