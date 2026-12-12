@@ -306,8 +306,9 @@ private fun PausedOverlay(viewModel: GameViewModel, ui: GameUiState) {
       Spacer(Modifier.height(12.dp))
       Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         MenuToggle("Music", ui.musicEnabled) { viewModel.setMusicEnabled(it) }
-        // R18: locked to the running game's mode; changing it requires a new game.
-        MenuToggle("7-bag", ui.bagEffective, enabled = ui.canChangeBag) { viewModel.setBagEnabled(it) }
+        // R18: shows the preference (== the running game's mode while locked); editable
+        // only pre-game, where the pref is exactly what Start will use.
+        MenuToggle("7-bag", ui.bagEnabled, enabled = ui.canChangeBag) { viewModel.setBagEnabled(it) }
       }
       if (!ui.canChangeBag) { // R18: state the lock so the toggle's inertness is not a mystery
         Spacer(Modifier.height(8.dp))
