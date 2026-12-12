@@ -345,6 +345,25 @@ class GameViewModelTest {
     assertEquals(false, states.last().ghostEnabled)
   }
 
+  // R18: the toggle shows the RUNNING game's effective mode; a mid-run flip does not
+  // change it — only the next new game applies the preference.
+  @Test
+  fun bagEffectiveMirrorsRunningGameAndChangesOnlyOnNewGame() = runTest {
+    val viewModel = GameViewModel(scope = backgroundScope).play()
+    assertEquals(false, viewModel.uiState.value.bagEffective) // default Game is pure random
+    viewModel.setBagEnabled(true) // flip the preference mid-run
+    assertEquals(false, viewModel.uiState.value.bagEffective) // running game unchanged
+    viewModel.newGame() // starts with the preference
+    assertEquals(true, viewModel.uiState.value.bagEffective)
+  }
+
+  // R18: the 7-bag toggle is locked while a game is in progress.
+  @Test
+  fun bagToggleLockedDuringGame() = runTest {
+    val viewModel = GameViewModel(scope = backgroundScope).play()
+    assertEquals(false, viewModel.uiState.value.canChangeBag)
+  }
+
   // R21: the render snapshot carries the cleared rows + event count for the flash animation.
   @Test
   fun uiStateCarriesClearEvent() = runTest {
