@@ -1,5 +1,7 @@
 package is_.mend.ben.tetris
 
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -161,7 +163,8 @@ class GameScreenTest {
     assertEquals(false, viewModel.ghostEnabled)
   }
 
-  // R15: game over shows the dialog with score + best; New game restarts.
+  // R15: game over shows the dialog with score + best; New game goes to the
+  // settings screen (R18), where Start begins the new game.
   @Test
   fun gameOverDialogShowsAndRestarts() {
     setScreen(game = Game(Random(seedFor(PieceType.O))))
@@ -170,6 +173,34 @@ class GameScreenTest {
     composeRule.waitUntil(5000) { viewModel.state.value == GameState.GameOver }
     composeRule.onNodeWithText("Game over").assertExists()
     composeRule.onNodeWithText("New game").performClick()
+    composeRule.waitForIdle()
+    assertEquals(GameState.Paused, viewModel.state.value)
+    composeRule.onNodeWithText("Start").performClick()
+    composeRule.waitForIdle()
+    assertEquals(GameState.Playing, viewModel.state.value)
+    assertEquals(false, viewModel.game.piece == null)
+  }
+
+  // R18: mid-run the 7-bag toggle is locked to the running game's mode.
+  @Test
+  fun pauseMenuBagToggleLockedMidRun() {
+    setScreen()
+    composeRule.onNodeWithContentDescription("Pause").performClick()
+    composeRule.waitForIdle()
+    composeRule.onNodeWithContentDescription("7-bag").assertIsNotEnabled()
+  }
+
+  // R18: the pause menu offers New game → settings screen with an unlocked
+  // mode toggle and a Start button.
+  @Test
+  fun pauseMenuNewGameGoesToSettings() {
+    setScreen()
+    composeRule.onNodeWithContentDescription("Pause").performClick()
+    composeRule.waitForIdle()
+    composeRule.onNodeWithContentDescription("New game").performClick()
+    composeRule.waitForIdle()
+    composeRule.onNodeWithContentDescription("7-bag").assertIsEnabled()
+    composeRule.onNodeWithContentDescription("Start").performClick()
     composeRule.waitForIdle()
     assertEquals(GameState.Playing, viewModel.state.value)
     assertEquals(false, viewModel.game.piece == null)
