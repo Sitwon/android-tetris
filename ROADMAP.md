@@ -45,7 +45,7 @@ unless the user says otherwise. An item is done only when its tests pass and
        in `Game` (R22). Then red: `GameUiState.nextPiece` test → Green:
        ViewModel plumbing. Then red: HUD "Next" semantic test → Green: mini
        next-piece box in the HUD (R22). Rebuild + reinstall release on phone.
-- [ ] 20. Pin the 7-bag run-length invariant with a test (R18). Then red:
+- [x] 20. Pin the 7-bag run-length invariant with a test (R18). Then red:
        `GameUiState.bagEffective` + `canChangeBag` → Green: toggle locked to
        the running game's mode (R18). Then red: `configureNewGame()` → Green:
        settings-first new-game flow with a Start button; "New game" buttons
