@@ -287,11 +287,17 @@ private fun PausedOverlay(viewModel: GameViewModel, ui: GameUiState) {
     contentAlignment = Alignment.Center,
   ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-      Text(text = "Paused", color = Color.White, style = MaterialTheme.typography.headlineMedium)
+      Text(
+        text = if (ui.canChangeBag) "New game" else "Paused",
+        color = Color.White,
+        style = MaterialTheme.typography.headlineMedium,
+      )
       Spacer(Modifier.height(8.dp))
       Text(text = "Best ${ui.bestScore}", color = Color.White, style = MaterialTheme.typography.titleMedium)
       Spacer(Modifier.height(16.dp))
-      ControlButton("▶", "Resume") { viewModel.resume() }
+      // R18: pre-game screen starts the new game; otherwise resume the exact prior state.
+      if (ui.canChangeBag) ControlButton("▶", "Start") { viewModel.newGame() }
+      else ControlButton("▶", "Resume") { viewModel.resume() }
       Spacer(Modifier.height(24.dp))
       Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         MenuToggle("Ghost", ui.ghostEnabled) { viewModel.setGhostEnabled(it) }
@@ -300,17 +306,38 @@ private fun PausedOverlay(viewModel: GameViewModel, ui: GameUiState) {
       Spacer(Modifier.height(12.dp))
       Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         MenuToggle("Music", ui.musicEnabled) { viewModel.setMusicEnabled(it) }
-        MenuToggle("7-bag", ui.bagEnabled) { viewModel.setBagEnabled(it) }
+        // R18: locked to the running game's mode; changing it requires a new game.
+        MenuToggle("7-bag", ui.bagEffective, enabled = ui.canChangeBag) { viewModel.setBagEnabled(it) }
+      }
+      if (!ui.canChangeBag) { // R18: state the lock so the toggle's inertness is not a mystery
+        Spacer(Modifier.height(8.dp))
+        Text(
+          text = "7-bag applies to new games",
+          color = Color.White.copy(alpha = 0.7f),
+          style = MaterialTheme.typography.bodySmall,
+        )
+        Spacer(Modifier.height(16.dp))
+        ControlButton("↻", "New game") { viewModel.configureNewGame() }
       }
     }
   }
 }
 
 @Composable
-private fun MenuToggle(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+private fun MenuToggle(
+  label: String,
+  checked: Boolean,
+  enabled: Boolean = true,
+  onCheckedChange: (Boolean) -> Unit,
+) {
   Row(verticalAlignment = Alignment.CenterVertically) {
     Text(text = label, color = Color.White)
-    Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = Modifier.semantics { contentDescription = label })
+    Switch(
+      checked = checked,
+      onCheckedChange = onCheckedChange,
+      enabled = enabled,
+      modifier = Modifier.semantics { contentDescription = label },
+    )
   }
 }
 
@@ -322,7 +349,7 @@ private fun GameOverDialog(viewModel: GameViewModel, ui: GameUiState) {
     title = { Text(text = "Game over") },
     text = { Text(text = "Score ${ui.score} · Best ${ui.bestScore}") },
     confirmButton = {
-      Button(onClick = { viewModel.newGame() }) { Text(text = "New game") }
+      Button(onClick = { viewModel.configureNewGame() }) { Text(text = "New game") } // R18: settings first
     },
   )
 }

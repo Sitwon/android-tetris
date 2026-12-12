@@ -175,7 +175,7 @@ class GameScreenTest {
     composeRule.onNodeWithText("New game").performClick()
     composeRule.waitForIdle()
     assertEquals(GameState.Paused, viewModel.state.value)
-    composeRule.onNodeWithText("Start").performClick()
+    composeRule.onNodeWithContentDescription("Start").performClick()
     composeRule.waitForIdle()
     assertEquals(GameState.Playing, viewModel.state.value)
     assertEquals(false, viewModel.game.piece == null)
