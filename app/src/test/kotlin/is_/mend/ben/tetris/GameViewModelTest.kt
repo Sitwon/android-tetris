@@ -349,12 +349,12 @@ class GameViewModelTest {
   // change it — only the next new game applies the preference.
   @Test
   fun bagEffectiveMirrorsRunningGameAndChangesOnlyOnNewGame() = runTest {
-    val viewModel = GameViewModel(scope = backgroundScope).play()
-    assertEquals(false, viewModel.uiState.value.bagEffective) // default Game is pure random
-    viewModel.setBagEnabled(true) // flip the preference mid-run
-    assertEquals(false, viewModel.uiState.value.bagEffective) // running game unchanged
-    viewModel.newGame() // starts with the preference
+    val viewModel = GameViewModel(scope = backgroundScope).play() // prefs default: 7-bag
     assertEquals(true, viewModel.uiState.value.bagEffective)
+    viewModel.setBagEnabled(false) // flip the preference mid-run
+    assertEquals(true, viewModel.uiState.value.bagEffective) // running game unchanged
+    viewModel.newGame() // starts with the preference
+    assertEquals(false, viewModel.uiState.value.bagEffective)
   }
 
   // R18: the 7-bag toggle is locked while a game is in progress.
@@ -362,6 +362,14 @@ class GameViewModelTest {
   fun bagToggleLockedDuringGame() = runTest {
     val viewModel = GameViewModel(scope = backgroundScope).play()
     assertEquals(false, viewModel.uiState.value.canChangeBag)
+  }
+
+  // R18: the first launch's dealt game honors the loaded bag preference.
+  @Test
+  fun firstLaunchDealsGameWithBagPreference() = runTest {
+    val store = FakePrefsStore(PrefsState(bag = true))
+    val viewModel = GameViewModel(scope = backgroundScope, prefs = store)
+    assertEquals(true, viewModel.uiState.value.bagEffective)
   }
 
   // R18: starting a new game first presents a settings state — the run is discarded
