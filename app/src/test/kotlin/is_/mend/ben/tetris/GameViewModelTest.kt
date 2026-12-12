@@ -364,6 +364,24 @@ class GameViewModelTest {
     assertEquals(false, viewModel.uiState.value.canChangeBag)
   }
 
+  // R18: starting a new game first presents a settings state — the run is discarded
+  // into a pre-game screen (paused, unspawned) where the mode is freely selectable.
+  @Test
+  fun configureNewGameDiscardsRunIntoPreGame() = runTest {
+    val viewModel = GameViewModel(scope = backgroundScope).play()
+    viewModel.hardDrop() // make the run non-trivial
+    viewModel.configureNewGame()
+    assertEquals(GameState.Paused, viewModel.state.value)
+    assertEquals(null, viewModel.game.piece)
+    assertEquals(0, viewModel.game.score)
+    assertEquals(0, viewModel.game.lines)
+    assertEquals(0, viewModel.game.board.cells.count { it != 0 })
+    assertTrue(viewModel.uiState.value.canChangeBag) // mode freely selectable pre-game
+    viewModel.newGame() // Start: plays normally and applies the preference
+    assertEquals(GameState.Playing, viewModel.state.value)
+    assertEquals(viewModel.bagEnabled, viewModel.uiState.value.bagEffective)
+  }
+
   // R21: the render snapshot carries the cleared rows + event count for the flash animation.
   @Test
   fun uiStateCarriesClearEvent() = runTest {
