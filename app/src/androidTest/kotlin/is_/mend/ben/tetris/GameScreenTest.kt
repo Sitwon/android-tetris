@@ -1,6 +1,8 @@
 package is_.mend.ben.tetris
 
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -204,5 +206,20 @@ class GameScreenTest {
     composeRule.waitForIdle()
     assertEquals(GameState.Playing, viewModel.state.value)
     assertEquals(false, viewModel.game.piece == null)
+  }
+
+  // R18: on the new-game screen the 7-bag toggle visually reflects taps — it shows
+  // the preference that Start will use.
+  @Test
+  fun configureScreenBagToggleReflectsTap() {
+    setScreen()
+    composeRule.onNodeWithContentDescription("Pause").performClick()
+    composeRule.waitForIdle()
+    composeRule.onNodeWithContentDescription("New game").performClick()
+    composeRule.waitForIdle()
+    composeRule.onNodeWithContentDescription("7-bag").assertIsOn() // 7-bag is the default
+    composeRule.onNodeWithContentDescription("7-bag").performClick()
+    composeRule.waitForIdle()
+    composeRule.onNodeWithContentDescription("7-bag").assertIsOff()
   }
 }
