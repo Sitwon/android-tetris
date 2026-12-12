@@ -41,13 +41,16 @@ data class GameUiState(
 // resume stays explicit. Tests inject `scope`/`game` for deterministic dispatchers and pieces.
 class GameViewModel(
   scope: CoroutineScope? = null,
-  game: Game = Game(),
+  initialGame: Game? = null,
   private val sound: SoundSink = NoSound,
   private val music: MusicSink = NoMusic,
   private val prefs: PrefsStore = NoPrefsStore,
 ) : ViewModel() {
   private val tickScope: CoroutineScope = scope ?: viewModelScope
-  var game: Game = game
+  private val loadedPrefs = prefs.load()
+
+  // R18: with no injected game (the app's real path), the first dealt game honors the bag pref.
+  var game: Game = initialGame ?: Game(useBag = loadedPrefs.bag)
     private set
   private val _state = MutableStateFlow<GameState>(GameState.Playing)
   val state: StateFlow<GameState> = _state
@@ -127,8 +130,6 @@ class GameViewModel(
   // R15: best score.
   var bestScore = 0
     private set
-
-  private val loadedPrefs = prefs.load()
 
   private fun persist() {
     prefs.save(PrefsState(bestScore, ghostEnabled, sfxEnabled, musicEnabled, bagEnabled))

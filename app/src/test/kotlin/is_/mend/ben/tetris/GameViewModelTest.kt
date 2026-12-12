@@ -119,7 +119,7 @@ class GameViewModelTest {
   fun clearRoutesSoundAndBuzz() = runTest {
     val sound = FakeSoundSink()
     val game = Game(Random(seedFor(PieceType.I)))
-    val viewModel = GameViewModel(scope = backgroundScope, game = game, sound = sound).play()
+    val viewModel = GameViewModel(scope = backgroundScope, initialGame = game, sound = sound).play()
     for (row in 16..19) for (col in 0 until 9) game.board.cells[row * 10 + col] = 1
     game.rotate()
     repeat(3) { game.move(1) }
@@ -195,7 +195,7 @@ class GameViewModelTest {
   fun levelUpRaisesMusicRate() = runTest {
     val music = FakeMusicSink()
     val game = Game(Random(seedFor(PieceType.I, PieceType.I, PieceType.O)))
-    val viewModel = GameViewModel(scope = backgroundScope, game = game, music = music).play()
+    val viewModel = GameViewModel(scope = backgroundScope, initialGame = game, music = music).play()
     clearFourLinesWithI(game) // the init-spawned I
     viewModel.game.spawn() // I
     clearFourLinesWithI(game)
@@ -394,7 +394,7 @@ class GameViewModelTest {
   @Test
   fun uiStateCarriesClearEvent() = runTest {
     val game = Game(Random(seedFor(PieceType.I)))
-    val viewModel = GameViewModel(scope = backgroundScope, game = game).play()
+    val viewModel = GameViewModel(scope = backgroundScope, initialGame = game).play()
     val states = mutableListOf<GameUiState>()
     backgroundScope.launch { viewModel.uiState.collect { states += it } }
     runCurrent()
