@@ -222,4 +222,22 @@ class GameScreenTest {
     composeRule.waitForIdle()
     composeRule.onNodeWithContentDescription("7-bag").assertIsOff()
   }
+
+  // R23: the pause menu cycles the speed setting Normal → Easy → Cozy → Normal.
+  @Test
+  fun pauseMenuSpeedChipCycles() {
+    setScreen()
+    composeRule.onNodeWithContentDescription("Pause").performClick()
+    composeRule.waitForIdle()
+    composeRule.onNodeWithText("Speed: Normal").assertExists()
+    composeRule.onNodeWithContentDescription("Speed").performClick()
+    composeRule.waitForIdle()
+    composeRule.onNodeWithText("Speed: Easy").assertExists()
+    composeRule.onNodeWithContentDescription("Speed").performClick()
+    composeRule.waitForIdle()
+    composeRule.onNodeWithText("Speed: Cozy").assertExists()
+    composeRule.onNodeWithContentDescription("Speed").performClick()
+    composeRule.waitForIdle()
+    composeRule.onNodeWithText("Speed: Normal").assertExists()
+  }
 }
