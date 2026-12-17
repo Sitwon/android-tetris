@@ -33,6 +33,7 @@ data class GameUiState(
   val sfxEnabled: Boolean,
   val musicEnabled: Boolean,
   val bagEnabled: Boolean,
+  val speedPct: Int, // R23
   val bagEffective: Boolean, // R18: the running game's mode — what the toggle displays
   val canChangeBag: Boolean, // R18: toggle locked while a game is in progress
 )
@@ -77,6 +78,7 @@ class GameViewModel(
     sfxEnabled = sfxEnabled,
     musicEnabled = musicEnabled,
     bagEnabled = bagEnabled,
+    speedPct = speedPct, // R23
     // R18: show the running game's mode; unlocked only when no piece has been dealt yet.
     bagEffective = game.useBag,
     canChangeBag = game.piece == null && !game.isOver && game.score == 0 && game.lines == 0,

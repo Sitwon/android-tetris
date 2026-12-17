@@ -310,6 +310,11 @@ private fun PausedOverlay(viewModel: GameViewModel, ui: GameUiState) {
         // only pre-game, where the pref is exactly what Start will use.
         MenuToggle("7-bag", ui.bagEnabled, enabled = ui.canChangeBag) { viewModel.setBagEnabled(it) }
       }
+      // R23: speed cycles Normal → Easy → Cozy → Normal; applies to the running game.
+      Spacer(Modifier.height(12.dp))
+      ControlButton(speedLabel(ui.speedPct), "Speed") {
+        viewModel.setSpeed(nextSpeed(ui.speedPct))
+      }
       if (!ui.canChangeBag) { // R18: state the lock so the toggle's inertness is not a mystery
         Spacer(Modifier.height(8.dp))
         Text(
@@ -353,4 +358,17 @@ private fun GameOverDialog(viewModel: GameViewModel, ui: GameUiState) {
       Button(onClick = { viewModel.configureNewGame() }) { Text(text = "New game") } // R18: settings first
     },
   )
+}
+
+// R23: speed setting label and cycle order (100 → 75 → 50 → 100).
+internal fun speedLabel(pct: Int): String = when (pct) {
+  75 -> "Speed: Easy"
+  50 -> "Speed: Cozy"
+  else -> "Speed: Normal"
+}
+
+internal fun nextSpeed(pct: Int): Int = when (pct) {
+  100 -> 75
+  75 -> 50
+  else -> 100
 }
