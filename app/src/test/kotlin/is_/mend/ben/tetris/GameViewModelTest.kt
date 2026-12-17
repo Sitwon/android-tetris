@@ -20,6 +20,34 @@ class GameViewModelTest {
     assertEquals(y0 + 1, viewModel.game.piece!!.y)
   }
 
+  // R23: speed 50 halves the gravity rate — 600 ms (the normal interval) no longer drops.
+  @Test
+  fun speedSlowsTicksLive() = runTest {
+    val viewModel = GameViewModel(scope = backgroundScope).play()
+    viewModel.setSpeed(50) // Cozy: interval doubles to 1100 ms
+    val y0 = viewModel.game.piece!!.y
+    advanceTimeBy(600)
+    runCurrent()
+    assertEquals(y0, viewModel.game.piece!!.y) // no drop at the normal interval
+    advanceTimeBy(600) // total 1200 ms > 1100 ms
+    runCurrent()
+    assertEquals(y0 + 1, viewModel.game.piece!!.y)
+  }
+
+  // R23: Easy slows the gravity rate by 25%.
+  @Test
+  fun easySpeedSlowsTicksBy25Percent() = runTest {
+    val viewModel = GameViewModel(scope = backgroundScope).play()
+    viewModel.setSpeed(75) // interval ×4/3 ≈ 733 ms
+    val y0 = viewModel.game.piece!!.y
+    advanceTimeBy(600)
+    runCurrent()
+    assertEquals(y0, viewModel.game.piece!!.y) // 600 < 733
+    advanceTimeBy(600) // total 1200 > 733
+    runCurrent()
+    assertEquals(y0 + 1, viewModel.game.piece!!.y)
+  }
+
   // R11: pause stops the loop; resume continues with the exact prior state.
   @Test
   fun pauseStopsAndResumeContinues() = runTest {

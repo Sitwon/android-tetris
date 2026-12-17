@@ -38,6 +38,10 @@ Classic single-player Tetris. Each requirement is phrased to map to at least one
   is explicit; there is no auto-resume countdown.
 - **R22**: The HUD previews the next piece: the engine exposes the upcoming piece type one
   spawn ahead (in both pure-random and 7-bag modes), and the HUD renders it beside the stats.
+- **R23**: Speed setting — Normal (100%), Easy (75%), Cozy (50%) — cycled from the
+  pause/new-game menu, applying to the running game immediately and persisting across
+  restarts. Slowing scales only the gravity tick interval; input, scoring, and music are
+  unaffected.
 
 ## 4. Persistence & UI
 
