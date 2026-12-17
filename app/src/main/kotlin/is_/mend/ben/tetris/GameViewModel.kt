@@ -143,7 +143,7 @@ class GameViewModel(
     private set
 
   private fun persist() {
-    prefs.save(PrefsState(bestScore, ghostEnabled, sfxEnabled, musicEnabled, bagEnabled))
+    prefs.save(PrefsState(bestScore, ghostEnabled, sfxEnabled, musicEnabled, bagEnabled, speedPct))
   }
 
   init {
@@ -152,6 +152,7 @@ class GameViewModel(
     sfxEnabled = loadedPrefs.sfx
     musicEnabled = loadedPrefs.music
     bagEnabled = loadedPrefs.bag
+    speedPct = loadedPrefs.speed // R23
     bestScore = loadedPrefs.bestScore
     game.spawn()
     // R20: launch paused — the overlay is the settings screen; resume() starts play + music.
