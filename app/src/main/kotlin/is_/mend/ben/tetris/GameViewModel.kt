@@ -127,6 +127,17 @@ class GameViewModel(
     refresh()
   }
 
+  // R23: gravity speed as a percent — 100 Normal, 75 Easy, 50 Cozy.
+  var speedPct = 100
+    private set
+
+  fun setSpeed(pct: Int) {
+    require(pct in listOf(100, 75, 50))
+    speedPct = pct
+    persist()
+    refresh()
+  }
+
   // R15: best score.
   var bestScore = 0
     private set
@@ -162,7 +173,7 @@ class GameViewModel(
   private fun startTick() {
     tickJob = tickScope.launch {
       while (_state.value == GameState.Playing) {
-        delay(game.tickIntervalMs.toLong())
+        delay(game.tickIntervalMs * 100L / speedPct) // R23: speed scales gravity only
         val pieceBefore = game.piece
         val linesBefore = game.lines
         val levelBefore = game.level
