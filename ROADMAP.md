@@ -51,7 +51,7 @@ unless the user says otherwise. An item is done only when its tests pass and
        settings-first new-game flow with a Start button; "New game" buttons
        route there (R18). Red: overlay semantics → Green: switch disabled
        mid-run, enabled pre-game (R18). Docs: R18 rewrite. Release reinstall.
-- [ ] 21. Red: speed slows the tick loop test → Green: speed setting in the
+- [x] 21. Red: speed slows the tick loop test → Green: speed setting in the
        ViewModel (R23). Red: persistence test → Green: prefs plumbing.
        Red: Speed chip semantics test → Green: Normal/Easy/Cozy cycle chip
        in the pause menu (R23). Docs: R23. Suites green, release reinstall.
