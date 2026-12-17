@@ -303,6 +303,21 @@ class GameViewModelTest {
     assertEquals(true, store.state.bag)
   }
 
+  // R23: the speed setting persists immediately and applies after restart.
+  @Test
+  fun speedPersistsAndLoads() = runTest {
+    val store = FakePrefsStore()
+    val viewModel = GameViewModel(scope = backgroundScope, prefs = store).play()
+    viewModel.setSpeed(50)
+    assertEquals(50, store.state.speed)
+    val restarted = GameViewModel(scope = backgroundScope, prefs = store).play()
+    assertEquals(50, restarted.speedPct)
+    val y0 = restarted.game.piece!!.y
+    advanceTimeBy(600)
+    runCurrent()
+    assertEquals(y0, restarted.game.piece!!.y) // Cozy: 600 ms < the 1100 ms interval
+  }
+
   // R15: the best score is saved when a game ends with a higher score.
   @Test
   fun bestScoreSavedOnGameOver() = runTest {
